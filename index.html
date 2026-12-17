@@ -1,0 +1,2871 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Online Study Abroad - Lesson 4〜6 練習アプリ</title>
+  
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.23.10/babel.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <style>
+    @keyframes fadeInUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in-up { animation: fadeInUp 0.5s ease-out forwards; }
+    @keyframes bounceIn { 0% { transform: scale(0.1); opacity: 0; } 60% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); opacity: 1; } }
+    .animate-bounce-in { animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+    * { -webkit-tap-highlight-color: transparent; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    
+    .font-note { font-family: 'Andika', sans-serif; letter-spacing: 0.04em; }
+    .font-note-large { font-family: 'Andika', sans-serif; font-size: 34px; letter-spacing: 0.04em; }
+    .slide-bg { background: linear-gradient(135deg, #7c2d12 0%, #0f172a 100%); }
+    
+    /* 英語ノート用4線背景 */
+    .four-lines-bg {
+      background-image: 
+        linear-gradient(transparent 34px, #4b5563 34px, #4b5563 36px, transparent 36px),
+        linear-gradient(transparent 45px, #4b5563 45px, #4b5563 47px, transparent 47px),
+        linear-gradient(transparent 62px, #dc2626 62px, #dc2626 64px, transparent 64px),
+        linear-gradient(transparent 72px, #4b5563 72px, #4b5563 74px, transparent 74px);
+      background-size: 100% 90px;
+      line-height: 90px;
+      padding-top: 3px; 
+      min-height: 90px;
+    }
+
+    .custom-scrollbar::-webkit-scrollbar { height: 12px; width: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 8px; }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    
+    .shake-animation { animation: shake 0.5s; }
+    @keyframes shake {
+      0% { transform: translate(1px, 1px) rotate(0deg); }
+      10% { transform: translate(-1px, -2px) rotate(-1deg); }
+      20% { transform: translate(-3px, 0px) rotate(1deg); }
+      30% { transform: translate(3px, 2px) rotate(0deg); }
+      40% { transform: translate(1px, -1px) rotate(1deg); }
+      50% { transform: translate(-1px, 2px) rotate(-1deg); }
+      60% { transform: translate(-3px, 1px) rotate(0deg); }
+      70% { transform: translate(3px, 1px) rotate(-1deg); }
+      80% { transform: translate(-1px, -1px) rotate(1deg); }
+      90% { transform: translate(1px, 2px) rotate(0deg); }
+      100% { transform: translate(1px, -2px) rotate(-1deg); }
+    }
+  </style>
+</head>
+<body class="bg-amber-50 font-sans touch-manipulation">
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useCallback, useRef } = React;
+
+    // ==========================================
+    // Lesson 4〜6 の単語・フレーズ辞書（翻訳＆ガチャクイズ用）
+    // ==========================================
+    const DIC = {
+      // Lesson 4: At Jollibee
+      'ハンバーガー': 'hamburger',
+      'チキンとライス': 'chicken with rice',
+      'スパゲッティ': 'spaghetti',
+      'フライドポテト': 'French fries',
+      'ホットドッグ': 'hotdog',
+      'サンドイッチ': 'sandwich',
+      'パイナップルジュース': 'pineapple juice',
+      'ハロハロ': 'Halo-halo',
+      'コークフロート': 'Coke float',
+      '店内でお願いします': 'For here, please',
+      '持ち帰りでお願いします': 'To go, please',
+      'はい、どうぞ': 'Here you are',
+
+      // Lesson 5: Japanese Culture Presentation
+      'すし': 'sushi',
+      'サーモンのすし': 'salmon sushi',
+      '折り紙': 'origami',
+      '折り鶴': 'a paper crane',
+      '日本のアニメ': 'Japanese anime',
+      'ドラえもん': 'Doraemon',
+      'ラーメン': 'ramen',
+      'たこ焼き': 'takoyaki',
+      '富士山': 'Mt. Fuji',
+      '着物': 'kimono',
+      '日本の祭り': 'Japanese festivals',
+      '抹茶': 'matcha',
+      '天ぷら': 'tempura',
+      '新幹線': 'Shinkansen',
+      'お城': 'Japanese castles',
+      'おいしい': 'delicious',
+      '人気がある': 'popular',
+      'おいしくて人気がある': 'delicious and popular',
+      '楽しくて伝統的': 'fun and traditional',
+      'わくわくして有名': 'exciting and famous',
+      'カラフルで美しい': 'colorful and beautiful',
+      'とても美しい': 'very beautiful',
+      'かっこよくて速い': 'cool and very fast',
+      '写真を見てください': 'Look at the picture',
+      '共有ファイルを見てください': 'Look at the shared file',
+      '聞いてくれてありがとう': 'Thank you for listening',
+
+      // Lesson 6: Shopping!
+      'キーホルダー': 'keychains',
+      'ドライマンゴー': 'dried mangoes',
+      'バナナケチャップ': 'banana ketchup',
+      'バナナチップス': 'banana chips',
+      'Tシャツ': 'T-shirts',
+      'ギター': 'guitars',
+      'すみません（声をかけるとき）': 'Excuse me',
+      'いくらですか？': 'How much is it?',
+      'これにします（買います）': 'I will take it'
+    };
+
+    const QUIZ_WORDS = Object.keys(DIC).map(ja => ({ ja, en: DIC[ja] }));
+
+    // ==========================================
+    // Lesson 4: At Jollibee メニュー＆会話データ生成
+    // ==========================================
+    const JOLLIBEE_MENU = [
+      { id: 'hamburger', en: 'Hamburger', ja: 'ハンバーガー', emoji: '🍔', price: 39 },
+      { id: 'chicken', en: 'Chicken with rice', ja: 'チキン＆ライス', emoji: '🍗🍚', price: 89 },
+      { id: 'spaghetti', en: 'Spaghetti', ja: 'スパゲッティ', emoji: '🍝', price: 59 },
+      { id: 'fries', en: 'French fries', ja: 'フライドポテト', emoji: '🍟', price: 45 },
+      { id: 'hotdog', en: 'Hotdog', ja: 'ホットドッグ', emoji: '🌭', price: 55 },
+      { id: 'sandwich', en: 'Sandwich', ja: 'サンドイッチ', emoji: '🥪', price: 49 },
+      { id: 'juice', en: 'Pineapple juice', ja: 'パインジュース', emoji: '🍍🥤', price: 35 },
+      { id: 'halohalo', en: 'Halo-halo', ja: 'ハロハロ', emoji: '🍧', price: 75 },
+      { id: 'cokefloat', en: 'Coke float', ja: 'コークフロート', emoji: '🥤🍦', price: 49 }
+    ];
+
+    const getLesson4Dialogue = (menuItem, dineType) => {
+      const item = menuItem || JOLLIBEE_MENU[0];
+      const isToGo = dineType === 'TO_GO';
+      return [
+        {
+          id: 1,
+          staff: "Hi! May I take your order?",
+          staffJa: "こんにちは！ご注文はお決まりですか？",
+          customer: `Yes. ${item.en}, please.`,
+          customerJa: `はい。${item.ja}をお願いします。`
+        },
+        {
+          id: 2,
+          staff: "OK. For here or to go?",
+          staffJa: "わかりました。店内でお召し上がりですか？お持ち帰りですか？",
+          customer: isToGo ? "To go, please." : "For here, please.",
+          customerJa: isToGo ? "持ち帰りでお願いします。" : "店内でお願いします。"
+        },
+        {
+          id: 3,
+          staff: `That's ${item.price} pesos only.`,
+          staffJa: `${item.price}ペソになります。`,
+          customer: "Here you are.",
+          customerJa: "はい、どうぞ。"
+        }
+      ];
+    };
+
+    // ==========================================
+    // Lesson 6: Shopping! 商品リスト＆会話データ生成
+    // ==========================================
+    const SHOPPING_ITEMS = [
+      { id: 'keychains', en: 'keychains', ja: 'キーホルダー', emoji: '🔑', price: 50 },
+      { id: 'mangoes', en: 'dried mangoes', ja: 'ドライマンゴー', emoji: '🥭', price: 100 },
+      { id: 'ketchup', en: 'banana ketchup', ja: 'バナナケチャップ', emoji: '🍌🍅', price: 45 },
+      { id: 'chips', en: 'banana chips', ja: 'バナナチップス', emoji: '🍌🪙', price: 60 },
+      { id: 'tshirts', en: 'T-shirts', ja: 'Tシャツ', emoji: '👕', price: 150 },
+      { id: 'guitars', en: 'guitars', ja: 'ギター（セブ名産）', emoji: '🎸', price: 500 }
+    ];
+
+    const getLesson6Dialogue = (shopItem) => {
+      const item = shopItem || SHOPPING_ITEMS[0];
+      return [
+        {
+          id: 1,
+          situation: "お店の人（Staff）に声をかけて、ほしいおみやげがあるか聞いてみよう！",
+          staffBefore: null,
+          staffBeforeJa: null,
+          customer: `Excuse me. Do you have ${item.en}?`,
+          customerJa: `すみません。${item.ja}はありますか？`
+        },
+        {
+          id: 2,
+          situation: "お店にあるみたい！値段をたずねてみよう！",
+          staffBefore: "Yes, we do.",
+          staffBeforeJa: "はい、ございます。",
+          customer: "How much is it?",
+          customerJa: "それはいくらですか？"
+        },
+        {
+          id: 3,
+          situation: "値段を教えてくれたよ！「これにします（買います）」と伝えよう！",
+          staffBefore: `It's ${item.price} pesos.`,
+          staffBeforeJa: `${item.price}ペソです。`,
+          customer: "I will take it.",
+          customerJa: "これにします。（買います。）",
+          staffAfter: "Thank you."
+        }
+      ];
+    };
+
+    // ==========================================
+    // Lesson 5: Japanese Culture プレゼン入力項目＆お手本セット
+    // ==========================================
+    const CULTURE_PRESETS = [
+      {
+        label: '🍣 すし (Sushi)',
+        topic: 'sushi',
+        reason: 'delicious and popular',
+        specific: 'salmon sushi',
+        detail: 'fresh fish on vinegared rice'
+      },
+      {
+        label: '🦢 折り紙 (Origami)',
+        topic: 'origami',
+        reason: 'fun and traditional',
+        specific: 'a paper crane',
+        detail: 'colorful and beautiful'
+      },
+      {
+        label: '🤖 アニメ (Anime)',
+        topic: 'Japanese anime',
+        reason: 'exciting and famous',
+        specific: 'Doraemon',
+        detail: 'a cat robot from the future'
+      },
+      {
+        label: '🍜 ラーメン (Ramen)',
+        topic: 'ramen',
+        reason: 'hot and delicious',
+        specific: 'miso ramen',
+        detail: 'noodles in rich soup'
+      },
+      {
+        label: '🗻 富士山 (Mt. Fuji)',
+        topic: 'Mt. Fuji',
+        reason: 'very beautiful and famous',
+        specific: 'Mt. Fuji in winter',
+        detail: 'the highest mountain in Japan'
+      },
+      {
+        label: '🏮 お祭り (Festival)',
+        topic: 'Japanese summer festivals',
+        reason: 'exciting and fun',
+        specific: 'fireworks at a festival',
+        detail: 'very big and colorful in the night sky'
+      }
+    ];
+
+    const INITIAL_INPUTS = [
+      { type: 'topic', label: '紹介するテーマ (Today, I will talk about ~)', example: 'sushi / origami / Japanese anime', action: '' },
+      { type: 'reason', label: '選んだ理由・よさ (because I think it\'s ~)', example: 'delicious and popular / fun and traditional', action: '' },
+      { type: 'specific', label: '写真で見せるもの (This is ~)', example: 'salmon sushi / a paper crane / Doraemon', action: '' },
+      { type: 'detail', label: 'その特徴・説明 (It\'s ~)', example: 'fresh fish on vinegared rice / colorful and beautiful', action: '' }
+    ];
+
+    // スピーチ全文を1文ずつの練習単位に分割するヘルパー（"Hello! My name is ~." は1行にまとめる）
+    const splitSpeechIntoLines = (text) => {
+      if (!text) return [];
+      const raw = text.match(/[^.!?]+[.!?]+/g) || [text];
+      const trimmed = raw.map(s => s.trim()).filter(Boolean);
+      const merged = [];
+      for (let i = 0; i < trimmed.length; i++) {
+        if (/^hello[.!]?$/i.test(trimmed[i]) && i + 1 < trimmed.length && /^my name is/i.test(trimmed[i + 1])) {
+          merged.push(`${trimmed[i]} ${trimmed[i + 1]}`);
+          i++;
+        } else {
+          merged.push(trimmed[i]);
+        }
+      }
+      return merged;
+    };
+
+    // ==========================================
+    // キャラクター育成＆ガチャデータ（全30種 鰭脚類しんかテーブル）
+    // ==========================================
+    const PINNIPED_STAGES = {
+      1:  { id: 1,  name: "アザラシーニ",             species: "アザラシ（幼獣）",           emoji: "🦭",   reqExp: 0,   next: [2] },
+      2:  { id: 2,  name: "ゴマフアザラシーニ",       species: "ゴマフアザラシ",             emoji: "🫧🦭", reqExp: 3,   next: [3] },
+      3:  { id: 3,  name: "ワモンアザラシーニ",       species: "ワモンアザラシ",             emoji: "❄️🦭", reqExp: 7,   next: [4] },
+      4:  { id: 4,  name: "タテゴトアザラシーニ",     species: "タテゴトアザラシ",           emoji: "🎵🦭", reqExp: 12,  next: [5] },
+      5:  { id: 5,  name: "ゼニガタアザラシーニ",     species: "ゼニガタアザラシ",           emoji: "🪙🦭", reqExp: 18,  next: [6] },
+      6:  { id: 6,  name: "クラカケアザラシーニ",     species: "クラカケアザラシ",           emoji: "🎀🦭", reqExp: 25,  next: [7] },
+      7:  { id: 7,  name: "バイカルアザラシーニ",     species: "バイカルアザラシ",           emoji: "💧🦭", reqExp: 33,  next: [8] },
+      8:  { id: 8,  name: "カスピカイアザラシーニ",   species: "カスピカイアザラシ",         emoji: "🌊🦭", reqExp: 42,  next: [9] },
+      9:  { id: 9,  name: "アゴヒゲアザラシーニ",     species: "アゴヒゲアザラシ",           emoji: "🧔🦭", reqExp: 52,  next: [10] },
+      10: { id: 10, name: "ハイイロアザラシーニ",     species: "ハイイロアザラシ",           emoji: "🌫️🦭", reqExp: 63,  next: [11] },
+      11: { id: 11, name: "ズキンアザラシーニ",       species: "ズキンアザラシ",             emoji: "🎈🦭", reqExp: 75,  next: [12] },
+      12: { id: 12, name: "ハワイモンクアザラシーニ", species: "ハワイモンクアザラシ",       emoji: "🌺🦭", reqExp: 88,  next: [13] },
+      13: { id: 13, name: "チチュウカイモンクアザラシーニ", species: "チチュウカイモンクアザラシ", emoji: "🏛️🦭", reqExp: 102, next: [14] },
+      14: { id: 14, name: "カニクイアザラシーニ",     species: "カニクイアザラシ",           emoji: "🦀🦭", reqExp: 117, next: [15] },
+      15: { id: 15, name: "ロスアザラシーニ",         species: "ロスアザラシ",               emoji: "💎🦭", reqExp: 133, next: [16] },
+      16: { id: 16, name: "ウェッデルアザラシーニ",   species: "ウェッデルアザラシ",         emoji: "⛄🦭", reqExp: 150, next: [17] },
+      17: { id: 17, name: "キタオットセイーニ",       species: "キタオットセイ",             emoji: "🐾🦭", reqExp: 168, next: [18] },
+      18: { id: 18, name: "ミナミオットセイーニ",     species: "ミナミオットセイ",           emoji: "🌴🦭", reqExp: 187, next: [19] },
+      19: { id: 19, name: "ガラパゴスオットセイーニ", species: "ガラパゴスオットセイ",       emoji: "🏝️🦭", reqExp: 207, next: [20] },
+      20: { id: 20, name: "ナンキョクオットセイーニ", species: "ナンキョクオットセイ",       emoji: "🧭🦭", reqExp: 228, next: [21] },
+      21: { id: 21, name: "カリフォルニアアシカーニ", species: "カリフォルニアアシカ",       emoji: "🏖️🦭", reqExp: 250, next: [22] },
+      22: { id: 22, name: "ニホンアシカーニ",         species: "ニホンアシカ",               emoji: "🌸🦭", reqExp: 273, next: [23] },
+      23: { id: 23, name: "ガラパゴスアシカーニ",     species: "ガラパゴスアシカ",           emoji: "☀️🦭", reqExp: 297, next: [24] },
+      24: { id: 24, name: "オーストラリアアシカーニ", species: "オーストラリアアシカ",       emoji: "🐚🦭", reqExp: 322, next: [25] },
+      25: { id: 25, name: "ニュージーランドアシカーニ", species: "ニュージーランドアシカ",   emoji: "🌿🦭", reqExp: 348, next: [26] },
+      26: { id: 26, name: "オタリアーニ",             species: "オタリア",                   emoji: "🦁🦭", reqExp: 375, next: [27] },
+      27: { id: 27, name: "トドーニ",                 species: "トド",                       emoji: "💪🦭", reqExp: 403, next: [28] },
+      28: { id: 28, name: "ヒョウアザラシーニ",       species: "ヒョウアザラシ",             emoji: "🐆🦭", reqExp: 432, next: [29] },
+      29: { id: 29, name: "ミナミゾウアザラシーニ",   species: "ミナミゾウアザラシ",         emoji: "🐘🦭", reqExp: 462, next: [30] },
+      30: { id: 30, name: "セイウチーニ",             species: "セイウチ（最終形態）",       emoji: "👑🦭", reqExp: 495, birthExp: 510, next: [] }
+    };
+
+    const TOTAL_PINNIPED_COUNT = 30;
+
+    const SALMON_TYPES = {
+      normal: { id: 'normal', name: '普通のシャケ', exp: 1, emoji: '🐟' },
+      silver: { id: 'silver', name: '銀のシャケ', exp: 3, emoji: '🤍🐟' },
+      gold: { id: 'gold', name: '金のシャケ', exp: 5, emoji: '💛🐟' },
+      legend: { id: 'legend', name: '幻のシャケ', exp: 10, emoji: '🌈🐟' }
+    };
+
+    // 全レッスン（Lesson 4〜6）クリア特典：特別なお助けキャラ
+    const SPECIAL_HELPER = {
+      id: 'special-cebu-whaleshark',
+      name: 'セブの黄金ジンベエザメ',
+      emoji: '🐋',
+      badge: '✨全レッスンクリア特典✨'
+    };
+
+    const GAS_URLS = [
+      "https://script.google.com/macros/s/AKfycbweESd0ikrHJl6Pl5lPnniXgoUWW45_YDUIAXuCBYKkclBs3T47GX83B5q-GAc8Hw3sPQ/exec"
+    ];
+
+    // 音声認識の比較用に短縮形・ハイフン・記号を正規化するヘルパー
+    const normalizeForSpeechMatch = (str) => {
+      return str
+        .toLowerCase()
+        .replace(/it's/g, 'its')
+        .replace(/it is/g, 'its')
+        .replace(/i'm/g, 'im')
+        .replace(/i am/g, 'im')
+        .replace(/i'll/g, 'i will')
+        .replace(/that's/g, 'thats')
+        .replace(/halo-halo/g, 'halo halo')
+        .replace(/t-shirts/g, 't shirts')
+        .replace(/t-shirt/g, 't shirt')
+        .replace(/mt\./g, 'mount')
+        .replace(/[^a-z0-9\s]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    };
+
+    // ==========================================
+    // Three.js 16:9 海の3Dコインあつめゲーム
+    // ==========================================
+    const createEmojiSprite = (emoji, size = 64) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.ceil(size * 2.8);
+      canvas.height = size * 2;
+      const ctx = canvas.getContext('2d');
+      ctx.font = `${size}px Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(emoji, canvas.width / 2, canvas.height / 2);
+      const tex = new THREE.CanvasTexture(canvas);
+      const spriteMat = new THREE.SpriteMaterial({ map: tex, transparent: true });
+      return new THREE.Sprite(spriteMat);
+    };
+
+    const ThreeCoinGame = ({ playerEmoji, helpers, specialHelper, onFinish }) => {
+      const wrapperRef = useRef(null);
+      const mountRef = useRef(null);
+      const [timeLeft, setTimeLeft] = useState(30);
+      const [score, setScore] = useState(0);
+      const gameData = useRef({
+        playerSprite: null,
+        coins: [],
+        enemies: [],
+        fireballs: [],
+        bubbles: [],
+        helperSprites: [],
+        specialSprite: null,
+        isPlaying: true,
+        score: 0,
+        frozenFrames: 0,
+        keys: {}
+      });
+
+      useEffect(() => {
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x0369a1);
+
+        // 親エリア内に収まる最大の 16:9 サイズを計算
+        const get16by9Size = () => {
+          const availW = wrapperRef.current ? Math.max(240, wrapperRef.current.clientWidth - 16) : window.innerWidth * 0.92;
+          const availH = wrapperRef.current ? Math.max(135, wrapperRef.current.clientHeight - 16) : window.innerHeight * 0.62;
+          let w = availW;
+          let h = Math.round((w * 9) / 16);
+          if (h > availH) {
+            h = availH;
+            w = Math.round((h * 16) / 9);
+          }
+          return { w, h };
+        };
+
+        const initSize = get16by9Size();
+        if (mountRef.current) {
+          mountRef.current.style.width = `${initSize.w}px`;
+          mountRef.current.style.height = `${initSize.h}px`;
+        }
+        
+        const camera = new THREE.PerspectiveCamera(50, 16 / 9, 0.1, 1000);
+        camera.position.set(0, 48, 0);
+        camera.up.set(0, 0, -1);
+        camera.lookAt(0, 0, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(initSize.w, initSize.h);
+        if (mountRef.current) mountRef.current.appendChild(renderer.domElement);
+
+        const calcSafeBounds = () => {
+          const vFov = camera.fov * Math.PI / 180;
+          const zRange = 2 * Math.tan(vFov / 2) * camera.position.y;
+          const xRange = zRange * camera.aspect;
+          return {
+            x: Math.max(12, (xRange / 2) * 0.88),
+            z: Math.max(12, (zRange / 2) * 0.88)
+          };
+        };
+
+        let bounds = calcSafeBounds();
+        let safeX = bounds.x;
+        let safeZ = bounds.z;
+
+        // 海底フィールド
+        const planeGeo = new THREE.PlaneGeometry(180, 180);
+        const planeMat = new THREE.MeshLambertMaterial({ color: 0x075985 });
+        const plane = new THREE.Mesh(planeGeo, planeMat);
+        plane.rotation.x = -Math.PI / 2;
+        scene.add(plane);
+
+        // 海の中のサンゴ・海藻・貝殻の装飾
+        const seaDecors = ['🪸', '🌿', '🐚', '🪸', '🌿'];
+        for (let i = 0; i < 40; i++) {
+          const decorEmoji = seaDecors[i % seaDecors.length];
+          const decor = createEmojiSprite(decorEmoji, 112);
+          decor.scale.set(10.5, 9.0, 1);
+          const tx = (Math.random() - 0.5) * 120;
+          const tz = (Math.random() - 0.5) * 120;
+          if (Math.abs(tx) > safeX - 1.5 || Math.abs(tz) > safeZ - 1.5) {
+            decor.position.set(tx, 3, tz);
+            scene.add(decor);
+          }
+        }
+
+        // 海流に漂う泡エフェクト
+        for (let i = 0; i < 18; i++) {
+          const bubble = createEmojiSprite('🫧', 72);
+          bubble.scale.set(4.6, 4.6, 1);
+          bubble.material.opacity = 0.55;
+          bubble.position.set(
+            (Math.random() - 0.5) * safeX * 2.1,
+            1.2,
+            (Math.random() - 0.5) * safeZ * 2.1
+          );
+          bubble.userData = { speedZ: 0.08 + Math.random() * 0.1, swayOffset: Math.random() * Math.PI * 2 };
+          scene.add(bubble);
+          gameData.current.bubbles.push(bubble);
+        }
+
+        const grid = new THREE.GridHelper(120, 30, 0x38bdf8, 0x0284c7);
+        grid.material.opacity = 0.3;
+        grid.material.transparent = true;
+        scene.add(grid);
+
+        const ambientLight = new THREE.AmbientLight(0xe0f2fe, 1.0);
+        scene.add(ambientLight);
+        const dirLight = new THREE.DirectionalLight(0x7dd3fc, 0.9);
+        dirLight.position.set(10, 25, 10);
+        scene.add(dirLight);
+
+        // プレイヤーキャラ
+        const playerSprite = createEmojiSprite(playerEmoji, 128);
+        playerSprite.scale.set(9.5, 7.5, 1);
+        playerSprite.position.y = 2.8;
+        scene.add(playerSprite);
+        gameData.current.playerSprite = playerSprite;
+
+        // コイン出現
+        const spawnCoin = () => {
+          const coin = createEmojiSprite('🪙', 96);
+          coin.scale.set(6.4, 5.6, 1);
+          coin.position.set((Math.random() - 0.5) * safeX * 1.9, 1.8, (Math.random() - 0.5) * safeZ * 1.9);
+          scene.add(coin);
+          gameData.current.coins.push(coin);
+        };
+        for (let i = 0; i < 12; i++) spawnCoin();
+
+        // 敵キャラの出現（火の玉は控えめ・同時最大2個）
+        const MAX_ACTIVE_FIREBALLS = 2;
+        const enemyEmojis = ['🐲', '👾', '🐉', '👹'];
+        const spawnEnemy = (idx) => {
+          const enemy = createEmojiSprite(enemyEmojis[idx % enemyEmojis.length], 96);
+          enemy.scale.set(7.2, 6.2, 1);
+          enemy.position.set((Math.random() - 0.5) * safeX * 1.9, 2.4, (Math.random() - 0.5) * safeZ * 1.9);
+          enemy.userData = {
+            dx: (Math.random() - 0.5) * 0.46,
+            dz: (Math.random() - 0.5) * 0.46,
+            fireCooldown: 160 + idx * 60 + Math.floor(Math.random() * 100),
+            breathScaleFrames: 0
+          };
+          scene.add(enemy);
+          gameData.current.enemies.push(enemy);
+        };
+        for (let i = 0; i < 5; i++) spawnEnemy(i);
+
+        // 火の玉発射
+        const shootFireball = (enemy) => {
+          const fire = createEmojiSprite('🔥', 96);
+          fire.scale.set(5.0, 4.4, 1);
+          fire.position.set(enemy.position.x, 2.6, enemy.position.z);
+
+          let tx = playerSprite.position.x - enemy.position.x;
+          let tz = playerSprite.position.z - enemy.position.z;
+          const dist = Math.sqrt(tx * tx + tz * tz);
+          const fireSpeed = 0.55;
+          let vx = 0, vz = fireSpeed;
+          if (dist > 0.01) {
+            vx = (tx / dist) * fireSpeed;
+            vz = (tz / dist) * fireSpeed;
+          }
+          fire.userData = { vx, vz, life: 105 };
+          scene.add(fire);
+          gameData.current.fireballs.push(fire);
+        };
+
+        // 通常お助けキャラ
+        if (helpers && helpers.length > 0) {
+          const activeHelpers = helpers.slice(-12);
+          activeHelpers.forEach(h => {
+            const helperSprite = createEmojiSprite(h.emoji, 96);
+            helperSprite.scale.set(6.8, 5.4, 1);
+            helperSprite.position.set((Math.random() - 0.5) * safeX * 1.9, 2.2, (Math.random() - 0.5) * safeZ * 1.9);
+            helperSprite.userData = { dx: (Math.random() - 0.5) * 0.5, dz: (Math.random() - 0.5) * 0.5 };
+            scene.add(helperSprite);
+            gameData.current.helperSprites.push(helperSprite);
+          });
+        }
+
+        // 全レッスンクリア特典の特別なお助けキャラ（別枠出撃）
+        if (specialHelper) {
+          const specialSprite = createEmojiSprite(specialHelper.emoji, 112);
+          specialSprite.scale.set(8.2, 6.8, 1);
+          specialSprite.position.set(0, 3, -8);
+          specialSprite.userData = { dx: 0.72, dz: 0.64 };
+          scene.add(specialSprite);
+          gameData.current.specialSprite = specialSprite;
+        }
+
+        const triggerHitStun = () => {
+          gameData.current.frozenFrames = 60;
+          if (mountRef.current) {
+            mountRef.current.classList.add('shake-animation');
+            setTimeout(() => {
+              if (mountRef.current) {
+                mountRef.current.classList.remove('shake-animation');
+              }
+            }, 500);
+          }
+        };
+
+        const handleResize = () => {
+          if (!mountRef.current || !wrapperRef.current) return;
+          const { w: nw, h: nh } = get16by9Size();
+          mountRef.current.style.width = `${nw}px`;
+          mountRef.current.style.height = `${nh}px`;
+          camera.aspect = 16 / 9;
+          camera.updateProjectionMatrix();
+          renderer.setSize(nw, nh);
+          bounds = calcSafeBounds();
+          safeX = bounds.x;
+          safeZ = bounds.z;
+        };
+
+        const handleKeyDown = (e) => { gameData.current.keys[e.key] = true; };
+        const handleKeyUp = (e) => { gameData.current.keys[e.key] = false; };
+        window.addEventListener('resize', handleResize);
+        window.addEventListener('keydown', handleKeyDown);
+        window.addEventListener('keyup', handleKeyUp);
+        requestAnimationFrame(handleResize);
+
+        let animationId;
+        let frameCount = 0;
+        const timerId = setInterval(() => {
+          setTimeLeft(prev => {
+            if (prev <= 1) {
+              clearInterval(timerId);
+              gameData.current.isPlaying = false;
+              return 0;
+            }
+            return prev - 1;
+          });
+        }, 1000);
+
+        const animate = () => {
+          if (!gameData.current.isPlaying) return;
+          animationId = requestAnimationFrame(animate);
+          frameCount++;
+
+          const { playerSprite, coins, enemies, fireballs, bubbles, helperSprites, specialSprite, keys } = gameData.current;
+
+          bubbles.forEach(b => {
+            b.position.z -= b.userData.speedZ;
+            b.position.x += Math.sin(frameCount * 0.04 + b.userData.swayOffset) * 0.03;
+            if (b.position.z < -safeZ * 1.1) {
+              b.position.z = safeZ * 1.1;
+              b.position.x = (Math.random() - 0.5) * safeX * 2;
+            }
+          });
+
+          if (gameData.current.frozenFrames > 0) {
+            gameData.current.frozenFrames--;
+            playerSprite.material.opacity = Math.floor(gameData.current.frozenFrames / 8) % 2 === 0 ? 0.3 : 1.0;
+          } else {
+            playerSprite.material.opacity = 1.0;
+            let dx = 0, dz = 0;
+            const speed = 0.62;
+            if (keys['ArrowUp'] || keys['w']) dz -= speed;
+            if (keys['ArrowDown'] || keys['s']) dz += speed;
+            if (keys['ArrowLeft'] || keys['a']) dx -= speed;
+            if (keys['ArrowRight'] || keys['d']) dx += speed;
+            playerSprite.position.x = Math.max(-safeX, Math.min(safeX, playerSprite.position.x + dx));
+            playerSprite.position.z = Math.max(-safeZ, Math.min(safeZ, playerSprite.position.z + dz));
+          }
+
+          for (let i = coins.length - 1; i >= 0; i--) {
+            const c = coins[i];
+            if (playerSprite.position.distanceTo(c.position) < 5.2) {
+              scene.remove(c);
+              coins.splice(i, 1);
+              gameData.current.score++;
+              setScore(gameData.current.score);
+              spawnCoin();
+            }
+          }
+
+          enemies.forEach(e => {
+            e.position.x += e.userData.dx;
+            e.position.z += e.userData.dz;
+            if (e.position.x > safeX || e.position.x < -safeX) e.userData.dx *= -1;
+            if (e.position.z > safeZ || e.position.z < -safeZ) e.userData.dz *= -1;
+
+            e.userData.fireCooldown--;
+            if (e.userData.fireCooldown <= 0) {
+              if (fireballs.length < MAX_ACTIVE_FIREBALLS) {
+                shootFireball(e);
+                e.userData.fireCooldown = 250 + Math.floor(Math.random() * 200);
+                e.userData.breathScaleFrames = 14;
+              } else {
+                e.userData.fireCooldown = 90 + Math.floor(Math.random() * 90);
+              }
+            }
+
+            if (e.userData.breathScaleFrames > 0) {
+              e.userData.breathScaleFrames--;
+              e.scale.set(8.6, 7.5, 1);
+            } else {
+              e.scale.set(7.2, 6.2, 1);
+            }
+            
+            if (gameData.current.frozenFrames === 0 && playerSprite.position.distanceTo(e.position) < 4.4) {
+              triggerHitStun();
+            }
+          });
+
+          for (let i = fireballs.length - 1; i >= 0; i--) {
+            const f = fireballs[i];
+            f.position.x += f.userData.vx;
+            f.position.z += f.userData.vz;
+            f.userData.life--;
+
+            const pulse = 5.0 + Math.sin(frameCount * 0.35) * 0.55;
+            f.scale.set(pulse, pulse * 0.9, 1);
+
+            if (
+              f.userData.life <= 0 ||
+              Math.abs(f.position.x) > safeX * 1.18 ||
+              Math.abs(f.position.z) > safeZ * 1.18
+            ) {
+              scene.remove(f);
+              fireballs.splice(i, 1);
+              continue;
+            }
+
+            let extinguished = false;
+            for (let j = 0; j < helperSprites.length; j++) {
+              if (helperSprites[j].position.distanceTo(f.position) < 4.2) {
+                extinguished = true;
+                break;
+              }
+            }
+            if (!extinguished && specialSprite && specialSprite.position.distanceTo(f.position) < 5.2) {
+              extinguished = true;
+            }
+            if (extinguished) {
+              scene.remove(f);
+              fireballs.splice(i, 1);
+              continue;
+            }
+
+            if (gameData.current.frozenFrames === 0 && playerSprite.position.distanceTo(f.position) < 3.8) {
+              scene.remove(f);
+              fireballs.splice(i, 1);
+              triggerHitStun();
+            }
+          }
+
+          helperSprites.forEach(h => {
+            let closestEnemy = null;
+            let minDist = Infinity;
+            enemies.forEach(e => {
+              const d = h.position.distanceTo(e.position);
+              if (d < minDist) {
+                minDist = d;
+                closestEnemy = e;
+              }
+            });
+
+            if (closestEnemy) {
+              const dx = closestEnemy.position.x - h.position.x;
+              const dz = closestEnemy.position.z - h.position.z;
+              const dist = Math.sqrt(dx * dx + dz * dz);
+              if (dist > 0) {
+                h.userData.dx = (dx / dist) * 0.68;
+                h.userData.dz = (dz / dist) * 0.68;
+              }
+            }
+
+            h.position.x += h.userData.dx;
+            h.position.z += h.userData.dz;
+            if (h.position.x > safeX) { h.position.x = safeX; h.userData.dx *= -1; }
+            if (h.position.x < -safeX) { h.position.x = -safeX; h.userData.dx *= -1; }
+            if (h.position.z > safeZ) { h.position.z = safeZ; h.userData.dz *= -1; }
+            if (h.position.z < -safeZ) { h.position.z = -safeZ; h.userData.dz *= -1; }
+
+            enemies.forEach(e => {
+              if (h.position.distanceTo(e.position) < 4.8) {
+                e.position.set((Math.random() - 0.5) * safeX * 1.9, 2.4, (Math.random() - 0.5) * safeZ * 1.9);
+                e.userData.fireCooldown = 240;
+              }
+            });
+          });
+
+          if (specialSprite) {
+            specialSprite.position.x += specialSprite.userData.dx;
+            specialSprite.position.z += specialSprite.userData.dz;
+            if (specialSprite.position.x > safeX) { specialSprite.position.x = safeX; specialSprite.userData.dx *= -1; }
+            if (specialSprite.position.x < -safeX) { specialSprite.position.x = -safeX; specialSprite.userData.dx *= -1; }
+            if (specialSprite.position.z > safeZ) { specialSprite.position.z = safeZ; specialSprite.userData.dz *= -1; }
+            if (specialSprite.position.z < -safeZ) { specialSprite.position.z = -safeZ; specialSprite.userData.dz *= -1; }
+
+            enemies.forEach(e => {
+              if (specialSprite.position.distanceTo(e.position) < 5.6) {
+                e.position.set((Math.random() - 0.5) * safeX * 1.9, 2.4, (Math.random() - 0.5) * safeZ * 1.9);
+                e.userData.fireCooldown = 240;
+              }
+            });
+            for (let i = coins.length - 1; i >= 0; i--) {
+              const c = coins[i];
+              if (specialSprite.position.distanceTo(c.position) < 5.0) {
+                scene.remove(c);
+                coins.splice(i, 1);
+                gameData.current.score++;
+                setScore(gameData.current.score);
+                spawnCoin();
+              }
+            }
+          }
+
+          renderer.render(scene, camera);
+        };
+        animate();
+
+        return () => {
+          window.removeEventListener('resize', handleResize);
+          window.removeEventListener('keydown', handleKeyDown);
+          window.removeEventListener('keyup', handleKeyUp);
+          clearInterval(timerId);
+          cancelAnimationFrame(animationId);
+          if (mountRef.current && renderer.domElement) {
+            mountRef.current.removeChild(renderer.domElement);
+          }
+        };
+      }, []);
+
+      useEffect(() => {
+        if (timeLeft === 0) onFinish(gameData.current.score);
+      }, [timeLeft, onFinish]);
+
+      const handleBtn = (key, isDown) => { gameData.current.keys[key] = isDown; };
+
+      return (
+        <div className="flex flex-col items-center bg-cyan-950 w-full h-full touch-none relative">
+          {/* 上部ステータスバー */}
+          <div className="w-full h-14 px-4 sm:px-6 flex items-center justify-end gap-3 shrink-0 bg-cyan-950 border-b border-cyan-800/80 z-10">
+            <div className="text-lg sm:text-xl font-bold text-cyan-100 bg-cyan-900/90 px-4 py-1.5 rounded-full border-2 border-cyan-400/60">🌊 ⏳ {timeLeft}秒</div>
+            <div className="text-lg sm:text-xl font-bold text-yellow-300 bg-cyan-900/90 px-4 py-1.5 rounded-full border-2 border-cyan-400/60">🪙 {score}</div>
+          </div>
+
+          {/* 16:9 固定ゲームステージ領域 */}
+          <div ref={wrapperRef} className="flex-1 min-h-0 w-full flex items-center justify-center p-2 bg-slate-950/60 overflow-hidden">
+            <div
+              ref={mountRef}
+              className="relative overflow-hidden rounded-2xl border-4 border-cyan-400/60 shadow-[0_0_30px_rgba(6,182,212,0.3)] bg-sky-800 flex items-center justify-center"
+            ></div>
+          </div>
+
+          {/* 下部コントローラー */}
+          <div className="h-32 sm:h-36 w-full bg-cyan-950 border-t-4 border-cyan-800 flex items-center justify-center shrink-0 py-1.5">
+            <div className="grid grid-cols-3 gap-2.5 w-full max-w-[260px]">
+              <div />
+              <button onPointerDown={() => handleBtn('ArrowUp', true)} onPointerUp={() => handleBtn('ArrowUp', false)} onPointerLeave={() => handleBtn('ArrowUp', false)} className="bg-cyan-700 text-white py-2.5 px-5 rounded-2xl text-2xl sm:text-3xl active:bg-sky-400 flex items-center justify-center shadow-lg border border-cyan-500">⬆️</button>
+              <div />
+              <button onPointerDown={() => handleBtn('ArrowLeft', true)} onPointerUp={() => handleBtn('ArrowLeft', false)} onPointerLeave={() => handleBtn('ArrowLeft', false)} className="bg-cyan-700 text-white py-2.5 px-5 rounded-2xl text-2xl sm:text-3xl active:bg-sky-400 flex items-center justify-center shadow-lg border border-cyan-500">⬅️</button>
+              <button onPointerDown={() => handleBtn('ArrowDown', true)} onPointerUp={() => handleBtn('ArrowDown', false)} onPointerLeave={() => handleBtn('ArrowDown', false)} className="bg-cyan-700 text-white py-2.5 px-5 rounded-2xl text-2xl sm:text-3xl active:bg-sky-400 flex items-center justify-center shadow-lg border border-cyan-500">⬇️</button>
+              <button onPointerDown={() => handleBtn('ArrowRight', true)} onPointerUp={() => handleBtn('ArrowRight', false)} onPointerLeave={() => handleBtn('ArrowRight', false)} className="bg-cyan-700 text-white py-2.5 px-5 rounded-2xl text-2xl sm:text-3xl active:bg-sky-400 flex items-center justify-center shadow-lg border border-cyan-500">➡️</button>
+            </div>
+          </div>
+        </div>
+      );
+    };
+
+    // ==========================================
+    // メインアプリケーション（Lesson 4・5・6 学習用）
+    // ==========================================
+    function App() {
+      // パスコードロック設定（パスコード: 0316）
+      const PASSCODE = '0316';
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [passInput, setPassInput] = useState('');
+      const [passError, setPassError] = useState(false);
+
+      // 画面遷移・通知
+      const [step, setStep] = useState('HOME');
+      const [stepHistory, setStepHistory] = useState(['HOME']);
+      const [noticeBanner, setNoticeBanner] = useState("");
+
+      // ユーザー情報・キャラクター育成（第1回アプリと同じブラウザならアザラシーニやコインを引き継ぎ可能）
+      const [studentName, setStudentName] = useState('');
+      const [totalCoins, setTotalCoins] = useState(0);
+      const [items, setItems] = useState({ normal: 0, silver: 0, gold: 0, legend: 0 });
+      const [level, setLevel] = useState(1);
+      const [exp, setExp] = useState(0);
+      const [generation, setGeneration] = useState(1);
+      const [helpers, setHelpers] = useState([]);
+      const [discoveredIds, setDiscoveredIds] = useState([1]);
+      const [showDexModal, setShowDexModal] = useState(false);
+      const [birthCelebration, setBirthCelebration] = useState(null);
+      const [clearStats, setClearStats] = useState({ l4: 0, l5: 0, l6: 0 });
+      const [canPlayGame, setCanPlayGame] = useState(false);
+
+      // Lesson 4 (At Jollibee) 状態
+      const [l4Item, setL4Item] = useState(JOLLIBEE_MENU[0]);
+      const [l4DineType, setL4DineType] = useState('FOR_HERE');
+      const [l4Turn, setL4Turn] = useState(0);
+      const [l4Cleared, setL4Cleared] = useState(false);
+
+      // Lesson 6 (Shopping!) 状態
+      const [l6Item, setL6Item] = useState(SHOPPING_ITEMS[0]);
+      const [l6Turn, setL6Turn] = useState(0);
+      const [l6Cleared, setL6Cleared] = useState(false);
+
+      // Lesson 5 (Japanese Culture Presentation) 状態
+      const [inputs, setInputs] = useState(JSON.parse(JSON.stringify(INITIAL_INPUTS)));
+      const [visualPhrase, setVisualPhrase] = useState('Look at the picture.');
+      const [translatingState, setTranslatingState] = useState(false);
+      const [savedWorks, setSavedWorks] = useState([]);
+      const [viewingWork, setViewingWork] = useState(null);
+      const [practiceIndex, setPracticeIndex] = useState(0);
+      const [localVoiceCleared, setLocalVoiceCleared] = useState(false);
+
+      // 音声認識・ガチャ状態
+      const [isListening, setIsListening] = useState(false);
+      const [feedbackMsg, setFeedbackMsg] = useState("");
+      const [failCount, setFailCount] = useState(0);
+      const [gachaFailCount, setGachaFailCount] = useState(0);
+      const [speechEnvError, setSpeechEnvError] = useState(false);
+      const [isOnline, setIsOnline] = useState(typeof navigator !== 'undefined' ? navigator.onLine : true);
+      const [gachaState, setGachaState] = useState(null);
+      const [quizOptions, setQuizOptions] = useState([]);
+      const gachaTargetRef = useRef(null);
+
+      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const synth = window.speechSynthesis;
+
+      // ネットワーク接続状態の監視
+      useEffect(() => {
+        const handleOnline = () => {
+          setIsOnline(true);
+          setSpeechEnvError(false);
+        };
+        const handleOffline = () => {
+          setIsOnline(false);
+          setSpeechEnvError(true);
+        };
+        window.addEventListener('online', handleOnline);
+        window.addEventListener('offline', handleOffline);
+        return () => {
+          window.removeEventListener('online', handleOnline);
+          window.removeEventListener('offline', handleOffline);
+        };
+      }, []);
+
+      const showNotice = useCallback((msg) => {
+        setNoticeBanner(msg);
+        setTimeout(() => setNoticeBanner(""), 3500);
+      }, []);
+
+      // パスコード入力処理（テンキー・キーボード両対応）
+      const handlePassDigit = useCallback((digit) => {
+        if (passError) setPassError(false);
+        setPassInput(prev => {
+          if (prev.length >= 4) return prev;
+          const next = prev + digit;
+          if (next.length === 4) {
+            if (next === PASSCODE) {
+              setTimeout(() => {
+                setIsUnlocked(true);
+                showNotice('🔓 ようこそ！Lesson 4〜6 の練習を始めよう！');
+              }, 200);
+            } else {
+              setPassError(true);
+              setTimeout(() => {
+                setPassInput('');
+                setPassError(false);
+              }, 650);
+            }
+          }
+          return next;
+        });
+      }, [passError, showNotice]);
+
+      const handlePassDelete = useCallback(() => {
+        setPassError(false);
+        setPassInput(prev => prev.slice(0, -1));
+      }, []);
+
+      const handlePassClear = useCallback(() => {
+        setPassError(false);
+        setPassInput('');
+      }, []);
+
+      // ロック画面表示中のキーボード入力対応
+      useEffect(() => {
+        if (isUnlocked) return;
+        const onKeyDown = (e) => {
+          if (/^[0-9]$/.test(e.key)) {
+            handlePassDigit(e.key);
+          } else if (e.key === 'Backspace') {
+            handlePassDelete();
+          } else if (e.key === 'Escape') {
+            handlePassClear();
+          }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+      }, [isUnlocked, handlePassDigit, handlePassDelete, handlePassClear]);
+
+      // ローカルストレージ読み込み
+      useEffect(() => {
+        const load = (key, setter, isObj = false, isStr = false) => {
+          try {
+            const val = localStorage.getItem(key);
+            if (val !== null) {
+              if (isStr) setter(val);
+              else setter(isObj ? JSON.parse(val) : parseInt(val, 10));
+            }
+          } catch (e) {
+            console.warn('Storage load error:', key, e);
+          }
+        };
+        load('cebuPracticeName', setStudentName, false, true);
+        load('cebuPracticeCoins', setTotalCoins);
+        load('cebuPracticeItems', setItems, true);
+        load('cebuSealLevel', (lv) => setLevel(PINNIPED_STAGES[lv] ? lv : 1));
+        load('cebuSealExp', setExp);
+        load('cebuSealGen', (g) => setGeneration(g >= 1 ? g : 1));
+        load('cebuSealHelpers', setHelpers, true);
+        load('cebuSealDiscovered', setDiscoveredIds, true);
+        load('cebuPracticeWorksL5', setSavedWorks, true);
+        load('cebuPracticeStatsL46', setClearStats, true);
+      }, []);
+
+      const saveStudentName = (name) => {
+        setStudentName(name);
+        try { localStorage.setItem('cebuPracticeName', name); } catch (e) {}
+      };
+
+      const saveProgress = (newCoins, newItems, newLevel, newExp, newHelpers, newGen = generation, newDiscovered = discoveredIds) => {
+        try {
+          localStorage.setItem('cebuPracticeCoins', newCoins.toString());
+          localStorage.setItem('cebuPracticeItems', JSON.stringify(newItems));
+          localStorage.setItem('cebuSealLevel', newLevel.toString());
+          localStorage.setItem('cebuSealExp', newExp.toString());
+          localStorage.setItem('cebuSealGen', newGen.toString());
+          if (newHelpers) localStorage.setItem('cebuSealHelpers', JSON.stringify(newHelpers));
+          if (newDiscovered) localStorage.setItem('cebuSealDiscovered', JSON.stringify(newDiscovered));
+        } catch (e) {}
+        setTotalCoins(newCoins);
+        setItems(newItems);
+        setLevel(newLevel);
+        setExp(newExp);
+        setGeneration(newGen);
+        if (newHelpers) setHelpers(newHelpers);
+        if (newDiscovered) setDiscoveredIds(newDiscovered);
+      };
+
+      const incrementClearStat = (lessonKey) => {
+        setClearStats(prev => {
+          const wasAllCleared = (prev.l4 || 0) > 0 && (prev.l5 || 0) > 0 && (prev.l6 || 0) > 0;
+          const updated = { ...prev, [lessonKey]: (prev[lessonKey] || 0) + 1 };
+          const isNowAllCleared = (updated.l4 || 0) > 0 && (updated.l5 || 0) > 0 && (updated.l6 || 0) > 0;
+          try { localStorage.setItem('cebuPracticeStatsL46', JSON.stringify(updated)); } catch (e) {}
+          if (!wasAllCleared && isNowAllCleared) {
+            setTimeout(() => {
+              showNotice(`🎉 全レッスンクリア！特別なお助けキャラ「${SPECIAL_HELPER.name}」が登場したよ！`);
+            }, 400);
+          }
+          return updated;
+        });
+      };
+
+      const saveWork = (workData) => {
+        const newWorks = [workData, ...savedWorks];
+        try { localStorage.setItem('cebuPracticeWorksL5', JSON.stringify(newWorks)); } catch (e) {}
+        setSavedWorks(newWorks);
+      };
+
+      const updateWork = (date, updatedSentence, updatedImg) => {
+        const newWorks = savedWorks.map(w => w.date === date ? { ...w, sentence: updatedSentence, img: updatedImg } : w);
+        try { localStorage.setItem('cebuPracticeWorksL5', JSON.stringify(newWorks)); } catch (e) {}
+        setSavedWorks(newWorks);
+        setViewingWork(newWorks.find(w => w.date === date));
+      };
+
+      const updateWorkGameStatus = (date) => {
+        const newWorks = savedWorks.map(w => w.date === date ? { ...w, hasPlayedGame: true } : w);
+        try { localStorage.setItem('cebuPracticeWorksL5', JSON.stringify(newWorks)); } catch (e) {}
+        setSavedWorks(newWorks);
+        const found = newWorks.find(w => w.date === date);
+        if (found) setViewingWork(found);
+      };
+
+      // 英語音声読み上げ
+      const speak = useCallback((text) => {
+        if (!synth || !text) return;
+        try {
+          if (synth.speaking) synth.cancel();
+          const utterThis = new SpeechSynthesisUtterance(text);
+          utterThis.lang = 'en-US';
+          utterThis.rate = 0.88;
+          synth.speak(utterThis);
+        } catch (e) {
+          console.warn('Speech synthesis error:', e);
+        }
+      }, [synth]);
+
+      // Lesson 4: 画面を開いたとき・次のターンに進んだときに店員（Staff）の英語を自動再生
+      useEffect(() => {
+        if (step === 'LESSON4' && !l4Cleared) {
+          const dialogue = getLesson4Dialogue(l4Item, l4DineType);
+          const currentTurn = dialogue[l4Turn] || dialogue[0];
+          if (currentTurn && currentTurn.staff) {
+            const timer = setTimeout(() => {
+              speak(currentTurn.staff);
+            }, 400);
+            return () => clearTimeout(timer);
+          }
+        }
+      }, [step, l4Turn, l4Cleared, l4Item, l4DineType, speak]);
+
+      // Lesson 6: 店員（Staff）の返答があるターン（Turn 2, Turn 3）で英語を自動再生
+      useEffect(() => {
+        if (step === 'LESSON6' && !l6Cleared) {
+          const dialogue = getLesson6Dialogue(l6Item);
+          const currentTurn = dialogue[l6Turn] || dialogue[0];
+          if (currentTurn && currentTurn.staffBefore) {
+            const timer = setTimeout(() => {
+              speak(currentTurn.staffBefore);
+            }, 400);
+            return () => clearTimeout(timer);
+          }
+        }
+      }, [step, l6Turn, l6Cleared, l6Item, speak]);
+
+      // 画面遷移ヘルパー
+      const goToStep = (newStep) => {
+        setFeedbackMsg("");
+        setFailCount(0);
+        setSpeechEnvError(false);
+        setStepHistory(prev => [...prev, newStep]);
+        setStep(newStep);
+        window.scrollTo(0, 0);
+      };
+
+      const goBack = () => {
+        setFeedbackMsg("");
+        setFailCount(0);
+        setSpeechEnvError(false);
+        if (stepHistory.length > 1) {
+          const newHistory = [...stepHistory];
+          newHistory.pop();
+          setStep(newHistory[newHistory.length - 1]);
+          setStepHistory(newHistory);
+        } else {
+          setStep('HOME');
+          setStepHistory(['HOME']);
+        }
+      };
+
+      // マイクによる英語発音チェック（マイク権限オフ・ネット切断・無音時は失敗カウントを増やさない）
+      const startListening = (targetSentence, onSuccess, onFail) => {
+        if (!navigator.onLine) {
+          setIsOnline(false);
+          setSpeechEnvError(true);
+          setIsListening(false);
+          setFeedbackMsg("⚠️ インターネットにつながっていません。ネットに接続してからもう一度🎤を押してね！");
+          return;
+        }
+        if (!SpeechRecognition) {
+          setSpeechEnvError(true);
+          setIsListening(false);
+          setFeedbackMsg("⚠️ このブラウザでは音声入力が使えません。ChromeやSafariを使ってね！");
+          return;
+        }
+        try {
+          const recognition = new SpeechRecognition();
+          recognition.lang = 'en-US';
+          setIsListening(true);
+          setFeedbackMsg("");
+
+          recognition.onresult = (event) => {
+            setSpeechEnvError(false);
+            const rawTrans = event.results[0][0].transcript;
+            const normTrans = normalizeForSpeechMatch(rawTrans);
+            const normTarget = normalizeForSpeechMatch(targetSentence);
+
+            const transWords = normTrans.split(' ').filter(Boolean);
+            const targetWords = normTarget.split(' ').filter(Boolean);
+
+            let matchCount = 0;
+            targetWords.forEach(tw => {
+              if (transWords.includes(tw)) matchCount++;
+            });
+            const matchRate = targetWords.length > 0 ? (matchCount / targetWords.length) : 0;
+
+            if (matchRate >= 0.5 || normTrans === normTarget) {
+              setFeedbackMsg("Excellent! 👏 ばっちり言えたね！");
+              setTimeout(() => {
+                setFeedbackMsg("");
+                onSuccess();
+              }, 1100);
+            } else {
+              setFeedbackMsg(`ていねいにゆっくり言ってみよう！\n(「${rawTrans}」と聞こえました)`);
+              if (onFail) onFail();
+            }
+          };
+
+          recognition.onnomatch = () => {
+            setSpeechEnvError(false);
+            setFeedbackMsg("ていねいにゆっくり言ってみよう！（もう一度🎤を押してね）");
+            if (onFail) onFail();
+          };
+
+          recognition.onerror = (event) => {
+            const err = event && event.error ? event.error : '';
+            setIsListening(false);
+
+            if (err === 'not-allowed' || err === 'service-not-allowed') {
+              setSpeechEnvError(true);
+              setFeedbackMsg("⚠️ マイクの権限がオフになっています。ブラウザの設定でマイクを「許可」にしてからもう一度🎤を押してね！");
+            } else if (err === 'audio-capture') {
+              setSpeechEnvError(true);
+              setFeedbackMsg("⚠️ マイクが使えません。マイクがオンになっているか確認してからもう一度🎤を押してね！");
+            } else if (err === 'network' || !navigator.onLine) {
+              setSpeechEnvError(true);
+              setFeedbackMsg("⚠️ インターネットが切断されています。ネットに接続してからもう一度🎤を押してね！");
+            } else if (err === 'no-speech') {
+              setFeedbackMsg("⚠️ 声が聞こえませんでした。マイクに向かってはっきり声を出して言ってみよう！");
+            } else if (err === 'nomatch') {
+              setSpeechEnvError(false);
+              setFeedbackMsg("ていねいにゆっくり言ってみよう！（もう一度🎤を押してね）");
+              if (onFail) onFail();
+            } else {
+              setFeedbackMsg("⚠️ 音声入力が中断されました。もう一度🎤を押してね。");
+            }
+          };
+
+          recognition.onend = () => setIsListening(false);
+          recognition.start();
+        } catch (e) {
+          setSpeechEnvError(true);
+          setIsListening(false);
+          setFeedbackMsg("⚠️ 音声入力を開始できませんでした。マイクの許可とネット接続を確認してね！");
+        }
+      };
+
+      // Lesson 5: 日本文化プレゼンの6文を生成
+      const handleBuildLesson5Speech = async () => {
+        setTranslatingState(true);
+        const cleanName = (studentName && studentName.trim()) ? studentName.trim() : 'Momotaro';
+        const topicRaw = inputs[0].action.trim();
+        const reasonRaw = inputs[1].action.trim();
+        const specificRaw = inputs[2].action.trim();
+        const detailRaw = inputs[3].action.trim();
+
+        const translateIfJapanese = async (text) => {
+          if (DIC[text]) return DIC[text];
+          if (/^[a-zA-Z0-9\s.,'!-]+$/.test(text)) return text;
+          try {
+            const res = await fetch(`${GAS_URLS[0]}?text=${encodeURIComponent(text)}`).then(r => r.json());
+            return res.text ? res.text.trim() : text;
+          } catch (err) {
+            return text;
+          }
+        };
+
+        let enTopic = await translateIfJapanese(topicRaw);
+        enTopic = enTopic.replace(/\.$/, '').trim();
+
+        let enReason = await translateIfJapanese(reasonRaw);
+        enReason = enReason.replace(/^(it's|it is)\s+/i, '').replace(/\.$/, '').trim();
+
+        let enSpecific = await translateIfJapanese(specificRaw);
+        enSpecific = enSpecific.replace(/^this is\s+/i, '').replace(/\.$/, '').trim();
+
+        let enDetail = await translateIfJapanese(detailRaw);
+        enDetail = enDetail.replace(/^(it's|it is)\s+/i, '').replace(/\.$/, '').trim();
+
+        const finalSentence = `Hello! My name is ${cleanName}. Today, I will talk about ${enTopic} because I think it's ${enReason}. ${visualPhrase} This is ${enSpecific}. It's ${enDetail}. Thank you for listening!`;
+
+        setTranslatingState(false);
+        const newWork = {
+          date: new Date().toLocaleString(),
+          sentence: finalSentence,
+          img: "",
+          inputs: JSON.parse(JSON.stringify(inputs)),
+          hasPlayedGame: false
+        };
+        setViewingWork(newWork);
+        goToStep('NOTE_WRITE');
+      };
+
+      // ガチャ機能
+      const rollGacha = (isBonus, hasNextBonus = false, currentCoins) => {
+        const rand = Math.random();
+        let itemKey = 'normal';
+        if (isBonus) {
+          if (rand < 0.12) itemKey = 'legend';
+          else if (rand < 0.5) itemKey = 'gold';
+          else itemKey = 'silver';
+        } else {
+          if (rand < 0.05) itemKey = 'gold';
+          else if (rand < 0.22) itemKey = 'silver';
+          else itemKey = 'normal';
+        }
+        const item = SALMON_TYPES[itemKey];
+        const newItems = { ...items, [itemKey]: (items[itemKey] || 0) + 1 };
+        const coinsToSave = currentCoins !== undefined ? currentCoins : totalCoins;
+        saveProgress(coinsToSave, newItems, level, exp, helpers);
+        setGachaFailCount(0);
+        setFeedbackMsg("");
+        setGachaState({ phase: 'result', item, hasNextBonus });
+      };
+
+      const startGacha = () => {
+        if (totalCoins < 5) return;
+        const nextCoins = totalCoins - 5;
+
+        const targetWord = QUIZ_WORDS[Math.floor(Math.random() * QUIZ_WORDS.length)];
+        let options = [targetWord];
+        while (options.length < 4) {
+          const w = QUIZ_WORDS[Math.floor(Math.random() * QUIZ_WORDS.length)];
+          if (!options.find(o => o.en === w.en)) options.push(w);
+        }
+        options = options.sort(() => Math.random() - 0.5);
+
+        setQuizOptions(options);
+        gachaTargetRef.current = targetWord;
+        setGachaFailCount(0);
+        setFeedbackMsg("");
+        rollGacha(false, true, nextCoins);
+      };
+
+      const handleQuizAnswer = (ans) => {
+        if (ans.en === gachaTargetRef.current.en) {
+          setFeedbackMsg("");
+          setGachaFailCount(0);
+          setGachaState(prev => ({ ...prev, phase: 'voice' }));
+        } else {
+          setFeedbackMsg("ちがうよ！もういちど！");
+          setTimeout(() => setFeedbackMsg(""), 1500);
+        }
+      };
+
+      // 最終形態（Lv.30 セイウチーニ）が新しい「アザラシーニ」を産む処理
+      const triggerBirth = (currentItemsToSave = items) => {
+        const finalStage = PINNIPED_STAGES[TOTAL_PINNIPED_COUNT];
+        let newHelpers = [...helpers];
+        if (!newHelpers.find(h => h.id === finalStage.id)) {
+          newHelpers.push(finalStage);
+        }
+        const nextGen = generation + 1;
+        const nextDiscovered = discoveredIds.includes(1) ? discoveredIds : [...discoveredIds, 1];
+
+        saveProgress(totalCoins, currentItemsToSave, 1, 0, newHelpers, nextGen, nextDiscovered);
+        setBirthCelebration({
+          parentName: finalStage.name,
+          parentEmoji: finalStage.emoji,
+          babyName: PINNIPED_STAGES[1].name,
+          babyEmoji: PINNIPED_STAGES[1].emoji,
+          newGeneration: nextGen
+        });
+      };
+
+      // アザラシーニたちにごはん（シャケ）をあげる処理
+      const feedPinniped = (type) => {
+        if ((items[type] || 0) > 0) {
+          const salmon = SALMON_TYPES[type];
+          const newItems = { ...items, [type]: items[type] - 1 };
+          const newExp = exp + salmon.exp;
+
+          const curStage = PINNIPED_STAGES[level] || PINNIPED_STAGES[1];
+
+          if (level >= TOTAL_PINNIPED_COUNT) {
+            const birthReq = curStage.birthExp || (curStage.reqExp + 15);
+            if (newExp >= birthReq) {
+              triggerBirth(newItems);
+              return;
+            } else {
+              saveProgress(totalCoins, newItems, level, newExp, helpers, generation, discoveredIds);
+              setFeedbackMsg(`${salmon.name} をたべた！ あと ${birthReq - newExp} EXP でアザラシーニが産まれるよ！`);
+              setTimeout(() => setFeedbackMsg(""), 2500);
+              return;
+            }
+          }
+
+          let newLevel = level;
+          let newHelpers = [...helpers];
+          let newDiscovered = [...discoveredIds];
+          let evolvedNames = [];
+
+          while (PINNIPED_STAGES[newLevel] && PINNIPED_STAGES[newLevel].next.length > 0) {
+            const nextId = PINNIPED_STAGES[newLevel].next[0];
+            const nextStageObj = PINNIPED_STAGES[nextId];
+            if (newExp >= nextStageObj.reqExp) {
+              const prevStageObj = PINNIPED_STAGES[newLevel];
+              if (!newHelpers.find(h => h.id === prevStageObj.id)) {
+                newHelpers.push(prevStageObj);
+              }
+              if (!newDiscovered.includes(nextId)) {
+                newDiscovered.push(nextId);
+              }
+              newLevel = nextId;
+              evolvedNames.push(nextStageObj.name);
+            } else {
+              break;
+            }
+          }
+
+          saveProgress(totalCoins, newItems, newLevel, newExp, newHelpers, generation, newDiscovered);
+          if (evolvedNames.length > 0) {
+            const latestName = evolvedNames[evolvedNames.length - 1];
+            showNotice(`🎉 進化したよ！「${latestName}」になった！`);
+            setFeedbackMsg(`🎉「${latestName}」にしんかしたよ！`);
+          } else {
+            setFeedbackMsg(`${salmon.name} をたべた！ +${salmon.exp} EXP`);
+          }
+          setTimeout(() => setFeedbackMsg(""), 2400);
+        }
+      };
+
+      const BackButton = () => (
+        <button onClick={goBack} className="absolute top-4 left-4 bg-white/90 px-4 py-2 rounded-full shadow font-bold text-gray-700 border hover:bg-gray-100 z-20">
+          ◀ もどる
+        </button>
+      );
+
+      const HomeButton = () => (
+        <button onClick={() => { setStep('HOME'); setStepHistory(['HOME']); setFeedbackMsg(""); }} className="absolute top-4 right-4 bg-amber-100/90 px-4 py-2 rounded-full shadow-md font-bold text-amber-900 border-2 border-amber-300 hover:bg-amber-200 z-20 transition-colors">
+          🏠 ホーム
+        </button>
+      );
+
+      const currentStage = PINNIPED_STAGES[level] || PINNIPED_STAGES[1];
+      const isFinalForm = level >= TOTAL_PINNIPED_COUNT;
+      const nextReq = isFinalForm
+        ? (currentStage.birthExp || currentStage.reqExp + 15)
+        : PINNIPED_STAGES[currentStage.next[0]].reqExp;
+      const prevReq = currentStage.reqExp || 0;
+      const progressPercent = Math.min(100, Math.max(0, ((exp - prevReq) / Math.max(1, nextReq - prevReq)) * 100));
+      const isAllInputsFilled = inputs.every(inp => inp.action && inp.action.trim() !== '');
+      const hasAllLessonsCleared = (clearStats.l4 || 0) > 0 && (clearStats.l5 || 0) > 0 && (clearStats.l6 || 0) > 0;
+
+      // ==========================================
+      // パスコードロック画面（未解除時）
+      // ==========================================
+      if (!isUnlocked) {
+        return (
+          <div className="min-h-screen bg-gradient-to-br from-orange-600 via-rose-600 to-amber-700 p-4 flex items-center justify-center">
+            <div className={`max-w-sm w-full bg-white rounded-3xl shadow-2xl border-4 border-amber-200 p-6 sm:p-8 text-center animate-fade-in-up ${passError ? 'shake-animation border-red-400' : ''}`}>
+              <div className="w-16 h-16 mx-auto mb-3 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-3xl shadow-inner">
+                🔐
+              </div>
+              <span className="inline-block bg-amber-300 text-slate-900 text-xs font-black px-3 py-1 rounded-full mb-2">
+                オンライン留学 事前学習アプリ (Lesson 4〜6)
+              </span>
+              <h1 className="text-2xl font-extrabold text-slate-800 mb-1">パスコードを入力</h1>
+              <p className="text-xs sm:text-sm font-bold text-slate-500 mb-6">
+                先生から聞いた4けたの数字を入れてね
+              </p>
+
+              {/* 4桁インジケーター */}
+              <div className="flex justify-center gap-3 mb-4">
+                {[0, 1, 2, 3].map(idx => {
+                  const filled = idx < passInput.length;
+                  return (
+                    <div
+                      key={idx}
+                      className={`w-12 h-14 rounded-2xl border-2 flex items-center justify-center text-2xl font-black transition-all ${
+                        passError
+                          ? 'bg-red-50 border-red-400 text-red-500'
+                          : filled
+                          ? 'bg-amber-100 border-amber-500 text-amber-800 scale-105'
+                          : 'bg-slate-50 border-slate-300 text-slate-300'
+                      }`}
+                    >
+                      {filled ? '●' : ''}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="h-6 mb-4">
+                {passError && (
+                  <p className="text-sm font-extrabold text-red-500">
+                    パスコードがちがいます！もういちど入れてね
+                  </p>
+                )}
+              </div>
+
+              {/* 数字テンキー */}
+              <div className="grid grid-cols-3 gap-3 max-w-[260px] mx-auto">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(num => (
+                  <button
+                    key={num}
+                    onClick={() => handlePassDigit(num)}
+                    className="h-14 rounded-2xl bg-slate-100 hover:bg-amber-100 active:bg-amber-200 text-slate-800 font-extrabold text-2xl shadow-sm border border-slate-200 transition transform active:scale-95"
+                  >
+                    {num}
+                  </button>
+                ))}
+                <button
+                  onClick={handlePassClear}
+                  className="h-14 rounded-2xl bg-rose-50 hover:bg-rose-100 active:bg-rose-200 text-rose-600 font-extrabold text-sm shadow-sm border border-rose-200 transition active:scale-95"
+                >
+                  クリア
+                </button>
+                <button
+                  onClick={() => handlePassDigit('0')}
+                  className="h-14 rounded-2xl bg-slate-100 hover:bg-amber-100 active:bg-amber-200 text-slate-800 font-extrabold text-2xl shadow-sm border border-slate-200 transition transform active:scale-95"
+                >
+                  0
+                </button>
+                <button
+                  onClick={handlePassDelete}
+                  className="h-14 rounded-2xl bg-amber-50 hover:bg-amber-100 active:bg-amber-200 text-amber-700 font-extrabold text-lg shadow-sm border border-amber-200 transition active:scale-95"
+                  title="1文字消す"
+                >
+                  ⌫
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      let content = null;
+
+      // ==========================================
+      // 画面1: HOME（Lesson 4〜6 選択 ＆ アザラシーニ育成）
+      // ==========================================
+      if (step === 'HOME') {
+        content = (
+          <div className="min-h-screen p-4 md:p-8 flex flex-col justify-center relative bg-amber-50 pb-20">
+            <div className="max-w-4xl w-full mx-auto bg-white rounded-3xl shadow-xl border-4 border-amber-200 overflow-hidden">
+              {/* ヘッダー */}
+              <div className="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 p-6 md:p-8 text-center text-white">
+                <div className="inline-block bg-white text-orange-700 text-xs md:text-sm font-black px-4 py-1 rounded-full mb-2 shadow-sm">
+                  6年生 オンライン留学 事前学習（Lesson 4〜6）
+                </div>
+                <h1 className="text-2xl md:text-4xl font-extrabold drop-shadow-md">
+                  Let's Order, Present &amp; Shop in Cebu! 🇵🇭🤝🇯🇵
+                  <span className="text-base md:text-xl opacity-95 mt-2 block font-bold">
+                    ジョリビー注文・日本文化プレゼン・お買い物を練習しよう！
+                  </span>
+                </h1>
+              </div>
+
+              <div className="p-5 md:p-8">
+                {/* 自分の名前設定バー（Lesson 5 スピーチ用） */}
+                <div className="bg-rose-50 border-2 border-rose-200 rounded-2xl p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-left">
+                    <span className="text-xs font-extrabold text-rose-700 block">SPEAKER NAME（日本文化プレゼンで使う自分の名前）</span>
+                    <span className="text-sm text-gray-600 font-bold">ローマ字で名前を入れておこう！ (Hello! My name is ~.)</span>
+                  </div>
+                  <input
+                    type="text"
+                    value={studentName}
+                    onChange={e => saveStudentName(e.target.value)}
+                    placeholder="例: Momotaro"
+                    className="w-full sm:w-56 px-4 py-2.5 rounded-xl border-2 border-rose-300 font-note font-bold text-xl text-rose-900 bg-white focus:outline-none focus:border-rose-500 text-center"
+                  />
+                </div>
+
+                {/* Lesson 4〜6 選択カード */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+                  {/* Lesson 4 */}
+                  <div className="bg-gradient-to-b from-amber-50 to-white rounded-2xl p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-between text-left">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 4</span>
+                        {clearStats.l4 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l4}回クリア</span>}
+                      </div>
+                      <h3 className="text-lg font-extrabold text-slate-800 mb-1">🍔 At Jollibee</h3>
+                      <p className="text-xs font-bold text-gray-500 leading-relaxed mb-4">
+                        大人気店ジョリビーでの注文ロールプレイ！メニューと店内・持ち帰りを選んで注文しよう。
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => { setL4Turn(0); setL4Cleared(false); goToStep('LESSON4'); }}
+                      className="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                    >
+                      ▶ ジョリビー注文を練習！
+                    </button>
+                  </div>
+
+                  {/* Lesson 5 */}
+                  <div className="bg-gradient-to-b from-rose-50 to-white rounded-2xl p-5 border-2 border-rose-200 shadow-sm flex flex-col justify-between text-left">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 5</span>
+                        {clearStats.l5 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l5}回クリア</span>}
+                      </div>
+                      <h3 className="text-lg font-extrabold text-slate-800 mb-1">🗾 Japanese Culture</h3>
+                      <p className="text-xs font-bold text-gray-500 leading-relaxed mb-4">
+                        セブの先生に日本の文化をプレゼン！原稿と写真つきスライドを作って発表練習しよう。
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => { setInputs(JSON.parse(JSON.stringify(INITIAL_INPUTS))); goToStep('INPUT'); }}
+                      className="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                    >
+                      ▶ 日本文化プレゼンを作る！
+                    </button>
+                  </div>
+
+                  {/* Lesson 6 */}
+                  <div className="bg-gradient-to-b from-teal-50 to-white rounded-2xl p-5 border-2 border-teal-200 shadow-sm flex flex-col justify-between text-left">
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="bg-teal-600 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 6</span>
+                        {clearStats.l6 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l6}回クリア</span>}
+                      </div>
+                      <h3 className="text-lg font-extrabold text-slate-800 mb-1">🛍️ Shopping!</h3>
+                      <p className="text-xs font-bold text-gray-500 leading-relaxed mb-4">
+                        セブのおみやげ屋さんでお買い物！商品があるか尋ねて、値段を聞いて買ってみよう。
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => { setL6Turn(0); setL6Cleared(false); goToStep('LESSON6'); }}
+                      className="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                    >
+                      ▶ お買い物を練習！
+                    </button>
+                  </div>
+                </div>
+
+                {/* Lesson 5 で作ったプレゼンスライド一覧 */}
+                {savedWorks.length > 0 && (
+                  <div className="mb-8 text-left bg-rose-50/70 p-4 rounded-2xl border-2 border-rose-200">
+                    <h3 className="font-extrabold text-rose-900 mb-3 text-sm">📁 つくった 日本文化プレゼンスライド（Lesson 5）</h3>
+                    <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
+                      {savedWorks.map((work, idx) => (
+                        <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl shadow-sm border border-rose-100">
+                          <div className="min-w-0 flex-1">
+                            <span className="text-xs font-bold text-gray-400 block">{work.date}</span>
+                            <p className="text-sm font-note font-bold text-rose-900 truncate">{work.sentence}</p>
+                          </div>
+                          <div className="flex gap-2 shrink-0">
+                            <button
+                              onClick={() => { setViewingWork(work); setFailCount(0); setLocalVoiceCleared(false); setPracticeIndex(0); setFeedbackMsg(""); goToStep('VIEW_SLIDESHOW'); }}
+                              className="text-xs bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-2 px-3 rounded-lg border border-rose-300"
+                            >
+                              ▶️ スライド練習
+                            </button>
+                            <button
+                              onClick={() => { setViewingWork(work); goToStep('IMAGE_INPUT'); }}
+                              className="text-xs bg-yellow-100 hover:bg-yellow-200 text-yellow-800 font-bold py-2 px-3 rounded-lg border border-yellow-300"
+                            >
+                              ✏️ 修正
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* 鰭脚類キャラクター育成＆ゲーム・ガチャコーナー */}
+                <div className="border-t-4 border-dashed border-gray-200 pt-6 text-center">
+                  <div className="flex flex-wrap justify-between items-center gap-2 mb-4">
+                    <div className="flex items-center gap-2">
+                      <h2 className="text-xl font-bold text-cyan-900">🦭 鰭脚類キャラの おせわ</h2>
+                      <span className="text-xs font-bold bg-cyan-100 text-cyan-800 px-3 py-1 rounded-full border border-cyan-300">
+                        第{generation}世代
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setShowDexModal(true)}
+                        className="bg-sky-100 hover:bg-sky-200 text-sky-800 text-xs font-bold px-3 py-1.5 rounded-full border border-sky-300 shadow-sm transition"
+                      >
+                        📖 しんか図鑑 ({discoveredIds.length}/{TOTAL_PINNIPED_COUNT})
+                      </button>
+                      <div className="bg-yellow-100 text-yellow-800 font-bold px-4 py-1 rounded-full border-2 border-yellow-300">
+                        🪙 {totalCoins} コイン
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <div className="bg-gradient-to-b from-sky-50 to-cyan-100/70 p-6 rounded-2xl border-2 border-cyan-200 flex flex-col items-center relative mb-6">
+                    <div className="text-xs font-bold text-cyan-700 bg-white/80 px-3 py-1 rounded-full border border-cyan-200 mb-2">
+                      進化ステージ {level} / {TOTAL_PINNIPED_COUNT}（{currentStage.species}）
+                    </div>
+                    <div className="text-7xl mb-2 drop-shadow-md select-none">{currentStage.emoji}</div>
+                    <div className="font-bold text-cyan-950 mb-2 text-2xl">{currentStage.name}</div>
+
+                    <div className="w-full bg-white rounded-full h-4 mb-2 overflow-hidden border border-cyan-300">
+                      <div
+                        className={`${isFinalForm ? 'bg-gradient-to-r from-amber-400 to-pink-500' : 'bg-gradient-to-r from-cyan-500 to-blue-600'} h-4 rounded-full transition-all duration-500`}
+                        style={{ width: `${progressPercent}%` }}
+                      ></div>
+                    </div>
+                    <div className="text-xs font-bold text-cyan-800 mb-4">
+                      {isFinalForm
+                        ? `🥚 アザラシーニ誕生まで EXP: ${exp} / ${nextReq}`
+                        : `つぎの進化まで EXP: ${exp} / ${nextReq}`}
+                    </div>
+
+                    {isFinalForm && (
+                      <div className="w-full mb-4 bg-amber-50 border-2 border-amber-300 rounded-2xl p-4 shadow-sm animate-fade-in-up">
+                        <p className="text-sm font-bold text-amber-900 mb-2">
+                          👑 最終形態「{currentStage.name}」になったよ！<br/>
+                          シャケをあげるか下のボタンをおすと、元気な「アザラシーニ」を産むよ！
+                        </p>
+                        <button
+                          onClick={() => triggerBirth(items)}
+                          className="w-full bg-gradient-to-r from-pink-500 to-amber-500 hover:from-pink-600 hover:to-amber-600 text-white font-bold py-3 px-6 rounded-xl shadow-md transform transition hover:scale-[1.02]"
+                        >
+                          🍼 アザラシーニを産む！（第{generation + 1}世代へ）
+                        </button>
+                      </div>
+                    )}
+                    
+                    <div className="flex gap-2 w-full">
+                      {Object.keys(SALMON_TYPES).map(key => {
+                        const type = SALMON_TYPES[key];
+                        const count = items[key] || 0;
+                        return (
+                          <button key={key} onClick={() => feedPinniped(key)} disabled={count === 0} className={`flex-1 py-2 rounded-xl font-bold shadow-sm text-sm border-2 ${count > 0 ? 'bg-white border-cyan-300 hover:bg-cyan-50 text-cyan-900' : 'bg-gray-100 border-gray-200 text-gray-400 cursor-not-allowed'} flex flex-col items-center transition`}>
+                            <span className="text-xl">{type.emoji}</span>
+                            <span className="text-[11px] mt-0.5">{type.name}</span>
+                            <span>{count}個</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                    {feedbackMsg && <p className="text-blue-700 font-bold mt-3 animate-bounce">{feedbackMsg}</p>}
+                    
+                    {helpers.length > 0 && (
+                      <div className="mt-4 p-3 bg-white/90 rounded-xl border border-cyan-200 w-full text-left">
+                        <p className="text-xs font-bold text-cyan-700 mb-1 flex items-center gap-1">
+                          <span>🌊</span> 海のお助け仲間たち ({helpers.length}体・敵や火の玉から守ってくれるよ！)
+                        </p>
+                        <div className="flex flex-wrap gap-1 max-h-24 overflow-y-auto custom-scrollbar">
+                          {helpers.map(h => (
+                            <span key={h.id} className="text-sm bg-cyan-50 px-2 py-1 rounded-lg border border-cyan-100 shadow-sm font-bold text-cyan-900" title={h.name}>
+                              {h.emoji} <span className="text-[11px]">{h.name}</span>
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* 全レッスンクリア特典：特別なお助けキャラ（別枠表示） */}
+                    {hasAllLessonsCleared ? (
+                      <div className="mt-4 p-4 bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 rounded-2xl border-2 border-amber-400 w-full text-left shadow-sm">
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="flex items-center gap-3">
+                            <span className="text-4xl bg-white w-14 h-14 rounded-2xl border-2 border-amber-300 flex items-center justify-center shadow">
+                              {SPECIAL_HELPER.emoji}
+                            </span>
+                            <div>
+                              <span className="inline-block bg-amber-500 text-white text-[10px] font-black px-2 py-0.5 rounded-full mb-1">
+                                {SPECIAL_HELPER.badge}
+                              </span>
+                              <p className="font-extrabold text-amber-900 text-base">{SPECIAL_HELPER.name}</p>
+                              <p className="text-xs font-bold text-amber-800">特別なお助けキャラ！ゲームで敵を吹き飛ばし、コインも集めてくれるよ！</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="mt-4 p-3 bg-white/70 rounded-xl border border-dashed border-cyan-300 w-full text-left">
+                        <p className="text-xs font-bold text-cyan-800 flex items-center gap-1.5">
+                          <span>🔒</span> Lesson 4〜6 をすべてクリアすると、特別なお助けキャラが別枠で登場するよ！
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* ゲーム ＆ ガチャボタン */}
+                  <div className="flex gap-4 flex-wrap">
+                    <button
+                      onClick={() => goToStep('GAME_INTRO')}
+                      disabled={!canPlayGame}
+                      className={`flex-1 min-w-[160px] font-bold py-4 rounded-xl shadow-md transition text-lg ${canPlayGame ? 'bg-cyan-600 hover:bg-cyan-700 text-white' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                    >
+                      🌊 海のゲームで<br/>コインを集める
+                      {!canPlayGame && <span className="block text-xs mt-1 text-red-500 font-bold">※レッスンを1つクリアしてね</span>}
+                    </button>
+                    <button
+                      onClick={startGacha}
+                      disabled={totalCoins < 5}
+                      className={`flex-1 min-w-[160px] font-bold py-4 rounded-xl shadow-md transition text-lg ${totalCoins >= 5 ? 'bg-yellow-400 hover:bg-yellow-500 text-yellow-900' : 'bg-gray-200 text-gray-400 cursor-not-allowed'}`}
+                    >
+                      🎁 ガチャをする<br/><span className="text-sm font-normal">(5コイン)</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* アザラシーニ誕生お祝いモーダル */}
+            {birthCelebration && (
+              <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl border-8 border-pink-300 animate-bounce-in">
+                  <div className="text-sm font-bold text-pink-600 bg-pink-50 px-4 py-1 rounded-full inline-block mb-3 border border-pink-200">
+                    🎊 第{birthCelebration.newGeneration}世代 たんじょう！ 🎊
+                  </div>
+                  <h3 className="text-2xl font-extrabold text-cyan-900 mb-4">
+                    あたらしい命が産まれたよ！
+                  </h3>
+                  <div className="flex items-center justify-center gap-3 text-6xl my-6 bg-cyan-50 py-5 rounded-2xl border-2 border-cyan-200">
+                    <span>{birthCelebration.parentEmoji}</span>
+                    <span className="text-3xl">💖➔</span>
+                    <span className="animate-bounce">{birthCelebration.babyEmoji}</span>
+                  </div>
+                  <p className="text-gray-700 font-bold leading-relaxed mb-6">
+                    最終形態の <span className="text-amber-600">{birthCelebration.parentName}</span> が、<br/>
+                    元気な赤ちゃん <span className="text-cyan-700 text-xl">「{birthCelebration.babyName}」</span> を産んだよ！<br/>
+                    <span className="text-xs text-gray-500 block mt-2">
+                      ※{birthCelebration.parentName} も海のお助け仲間になって、コイン集めゲームで助けてくれるよ！
+                    </span>
+                  </p>
+                  <button
+                    onClick={() => setBirthCelebration(null)}
+                    className="w-full bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 text-white font-bold py-4 rounded-2xl text-xl shadow-lg"
+                  >
+                    また大切におせわする！ 🦭
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* 全30種 鰭脚類しんか図鑑モーダル */}
+            {showDexModal && (
+              <div className="fixed inset-0 bg-black/75 flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-3xl p-6 max-w-2xl w-full max-h-[85vh] flex flex-col shadow-2xl border-4 border-cyan-300">
+                  <div className="flex justify-between items-center mb-4 pb-3 border-b-2 border-cyan-100">
+                    <h3 className="text-xl md:text-2xl font-extrabold text-cyan-900">
+                      📖 鰭脚類しんか図鑑（全{TOTAL_PINNIPED_COUNT}種）
+                    </h3>
+                    <button onClick={() => setShowDexModal(false)} className="bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold px-4 py-1.5 rounded-full">
+                      ✕ とじる
+                    </button>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 overflow-y-auto pr-1 custom-scrollbar flex-1">
+                    {Object.values(PINNIPED_STAGES).map(st => {
+                      const unlocked = discoveredIds.includes(st.id) || st.id <= level;
+                      return (
+                        <div key={st.id} className={`p-3 rounded-2xl border-2 text-center flex flex-col items-center justify-center ${unlocked ? 'bg-cyan-50/70 border-cyan-200' : 'bg-gray-100 border-gray-200 opacity-65'}`}>
+                          <span className="text-[11px] font-bold text-cyan-700 mb-1">No.{st.id}</span>
+                          <div className="text-4xl mb-1">{unlocked ? st.emoji : '❓'}</div>
+                          <div className="font-bold text-sm text-gray-800">{unlocked ? st.name : '？？？ーニ'}</div>
+                          <div className="text-[11px] text-gray-500 mt-0.5">{unlocked ? st.species : 'まだ見ぬ鰭脚類'}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* ガチャ＆英単語クイズモーダル */}
+            {gachaState && (
+              <div className="fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4">
+                <div className="bg-white rounded-3xl p-8 max-w-md w-full text-center shadow-2xl relative border-8 border-yellow-400">
+                  {gachaState.phase === 'quiz' && (
+                    <div className="animate-fade-in-up">
+                      <h3 className="text-2xl font-bold text-blue-700 mb-2">Lesson 4〜6 英語クイズ！</h3>
+                      <p className="text-gray-600 font-bold mb-6">正解するまで何度でも挑戦できるよ！</p>
+                      
+                      <div className="text-2xl font-bold text-gray-800 mb-4 bg-gray-100 py-4 px-3 rounded-xl border-2 border-gray-200 flex items-center justify-center gap-3">
+                        <span>{gachaTargetRef.current.ja}</span>
+                        <button onClick={() => speak(gachaTargetRef.current.en)} className="bg-blue-100 p-2 rounded-full text-xl shadow-sm border border-blue-200 shrink-0" title="ヒントをきく">🔊</button>
+                      </div>
+
+                      <div className="grid grid-cols-1 gap-3">
+                        {quizOptions.map((opt, i) => (
+                          <div key={i} className="flex gap-2">
+                            <button onClick={() => speak(opt.en)} className="bg-blue-100 hover:bg-blue-200 w-14 rounded-xl text-xl shadow-sm border border-blue-300 flex items-center justify-center shrink-0" title="発音をきく">🔊</button>
+                            <button onClick={() => handleQuizAnswer(opt)} className="flex-1 bg-white hover:bg-blue-50 border-2 border-blue-300 text-blue-800 font-bold text-lg py-3 px-4 rounded-xl shadow-sm font-note text-center">
+                              {opt.en}
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                      {feedbackMsg && <p className="text-red-500 font-bold mt-4">{feedbackMsg}</p>}
+                    </div>
+                  )}
+
+                  {gachaState.phase === 'voice' && (
+                    <div className="animate-fade-in-up">
+                      <h3 className="text-2xl font-bold text-green-700 mb-2">大正解！🎉</h3>
+                      <p className="text-gray-600 font-bold mb-5">マイクで正しく発音できたら<span className="text-red-500">ボーナスガチャ</span>！</p>
+                      <div className="text-3xl font-bold text-gray-800 mb-2 font-note">{gachaTargetRef.current.en}</div>
+                      <div className="text-sm font-bold text-gray-500 mb-5">（{gachaTargetRef.current.ja}）</div>
+                      
+                      <div className="flex items-center justify-center gap-4 flex-wrap mb-4">
+                        <button
+                          onClick={() => speak(gachaTargetRef.current.en)}
+                          className="px-5 py-3 rounded-full bg-blue-500 hover:bg-blue-600 text-white font-bold shadow-md flex items-center gap-2 transition"
+                        >
+                          🔊 お手本を聞く
+                        </button>
+
+                        <button
+                          onClick={() =>
+                            startListening(
+                              gachaTargetRef.current.en,
+                              () => {
+                                setGachaFailCount(0);
+                                rollGacha(true, false);
+                              },
+                              () => setGachaFailCount(prev => prev + 1)
+                            )
+                          }
+                          disabled={isListening}
+                          className={`w-20 h-20 rounded-full shadow-lg text-3xl ${isListening ? 'bg-red-500 animate-pulse' : 'bg-teal-500 hover:bg-teal-600'} text-white transition flex items-center justify-center border-4 border-white`}
+                        >
+                          🎤
+                        </button>
+                      </div>
+
+                      {gachaFailCount >= 3 && !isListening && !speechEnvError && isOnline && (
+                        <button
+                          onClick={() => {
+                            setFeedbackMsg("");
+                            setGachaFailCount(0);
+                            rollGacha(true, false);
+                          }}
+                          className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-3 px-5 rounded-full shadow-md text-base animate-bounce mb-3"
+                        >
+                          💮 3回がんばった！（ボーナスガチャを引く！）
+                        </button>
+                      )}
+
+                      <p className="font-bold text-gray-600 text-sm mb-3">{isListening ? "🔴 はなしてね..." : "🔊でお手本を聞いて、🎤をおして発音しよう！"}</p>
+                      {feedbackMsg && (
+                        <p className={`font-bold mb-4 whitespace-pre-line ${feedbackMsg.includes("Excellent") ? "text-green-600 text-base" : feedbackMsg.includes("⚠️") ? "text-red-600 bg-red-50 border-2 border-red-200 p-3 rounded-xl text-xs sm:text-sm" : "text-amber-600 text-sm"}`}>
+                          {feedbackMsg}
+                        </p>
+                      )}
+
+                      <button onClick={() => { setFeedbackMsg(""); setGachaFailCount(0); setGachaState(null); }} className="text-gray-500 underline font-bold mt-2 block w-full bg-gray-100 py-2 rounded-lg hover:bg-gray-200 text-sm">
+                        スキップしてホームにもどる
+                      </button>
+                    </div>
+                  )}
+
+                  {gachaState.phase === 'result' && (
+                    <div className="animate-bounce-in">
+                      <h3 className="text-3xl font-bold text-yellow-600 mb-6">ガチャ結果！</h3>
+                      <div className="text-8xl mb-6">{gachaState.item.emoji}</div>
+                      <p className="text-2xl font-bold text-gray-800 mb-2">{gachaState.item.name}</p>
+                      <p className="text-sm font-bold text-blue-600 mb-8">EXP +{gachaState.item.exp}</p>
+                      
+                      {gachaState.hasNextBonus ? (
+                        <button onClick={() => setGachaState(prev => ({ ...prev, phase: 'quiz' }))} className="w-full bg-green-500 hover:bg-green-600 text-white font-bold py-4 rounded-xl text-lg shadow-md animate-pulse">
+                          🎁 クイズに答えてボーナスガチャを引く！
+                        </button>
+                      ) : (
+                        <button onClick={() => setGachaState(null)} className="w-full bg-blue-500 hover:bg-blue-600 text-white font-bold py-4 rounded-xl text-xl shadow-md">
+                          もどる
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面2: LESSON 4（At Jollibee ジョリビー注文ロールプレイ）
+      // ==========================================
+      else if (step === 'LESSON4') {
+        const dialogue = getLesson4Dialogue(l4Item, l4DineType);
+        const currentTurn = dialogue[l4Turn] || dialogue[0];
+
+        const advanceL4 = () => {
+          setFailCount(0);
+          setFeedbackMsg("");
+          if (l4Turn < dialogue.length - 1) {
+            setL4Turn(prev => prev + 1);
+          } else {
+            setL4Cleared(true);
+            setCanPlayGame(true);
+            incrementClearStat('l4');
+          }
+        };
+
+        content = (
+          <div className="min-h-screen bg-gradient-to-b from-amber-100 to-orange-50 p-4 flex flex-col items-center py-16 relative">
+            <BackButton />
+            <HomeButton />
+
+            <div className="w-full max-w-3xl bg-white rounded-3xl shadow-xl border-4 border-amber-300 overflow-hidden mt-4">
+              <div className="bg-gradient-to-r from-red-600 via-orange-500 to-amber-500 text-white p-5 text-center">
+                <span className="text-xs font-black bg-white/20 px-3 py-1 rounded-full">LESSON 4 : At Jollibee</span>
+                <h2 className="text-2xl md:text-3xl font-extrabold mt-2">🍔 ジョリビーで注文しよう！</h2>
+                <p className="text-sm text-amber-50 mt-1">メニューと食べ方を選んで、店員さん（Staff）と英語でやりとりしよう！</p>
+              </div>
+
+              {!l4Cleared ? (
+                <div className="p-5 md:p-8">
+                  {/* 注文メニュー＆店内/持ち帰りセレクター */}
+                  <div className="bg-amber-50/80 border-2 border-amber-200 rounded-2xl p-4 mb-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-extrabold text-amber-900">① 注文したいメニューをえらぼう（タップで変更）</span>
+                      <span className="text-xs font-bold text-red-600 bg-white px-2.5 py-0.5 rounded-full border border-red-200">
+                        選択中: {l4Item.emoji} {l4Item.en} ({l4Item.price} pesos)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 sm:grid-cols-3 gap-2 mb-3">
+                      {JOLLIBEE_MENU.map(m => (
+                        <button
+                          key={m.id}
+                          onClick={() => { setL4Item(m); setFailCount(0); setFeedbackMsg(""); }}
+                          className={`p-2 rounded-xl border-2 text-left transition flex items-center gap-2 ${l4Item.id === m.id ? 'bg-red-600 text-white border-red-700 shadow-sm' : 'bg-white hover:bg-amber-100 text-slate-800 border-amber-200'}`}
+                        >
+                          <span className="text-xl shrink-0">{m.emoji}</span>
+                          <div className="min-w-0">
+                            <div className="font-note font-bold text-xs sm:text-sm truncate">{m.en}</div>
+                            <div className={`text-[10px] font-bold ${l4Item.id === m.id ? 'text-amber-100' : 'text-gray-500'}`}>{m.price}P / {m.ja}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-amber-200">
+                      <span className="text-xs font-extrabold text-amber-900">② 食べ方：</span>
+                      <button
+                        onClick={() => { setL4DineType('FOR_HERE'); setFailCount(0); setFeedbackMsg(""); }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${l4DineType === 'FOR_HERE' ? 'bg-orange-600 text-white border-orange-700' : 'bg-white text-gray-700 border-gray-200'}`}
+                      >
+                        🍽️ 店内で (For here, please.)
+                      </button>
+                      <button
+                        onClick={() => { setL4DineType('TO_GO'); setFailCount(0); setFeedbackMsg(""); }}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border-2 transition ${l4DineType === 'TO_GO' ? 'bg-orange-600 text-white border-orange-700' : 'bg-white text-gray-700 border-gray-200'}`}
+                      >
+                        🛍️ 持ち帰りで (To go, please.)
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* 進捗バー */}
+                  <div className="flex items-center justify-between text-sm font-bold text-gray-500 mb-2">
+                    <span>会話ステップ {l4Turn + 1} / {dialogue.length}</span>
+                    <span>お会計: <strong className="text-red-600">{l4Item.price} pesos</strong></span>
+                  </div>
+                  <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden mb-5">
+                    <div className="bg-amber-500 h-full transition-all duration-300" style={{ width: `${((l4Turn + 1) / dialogue.length) * 100}%` }}></div>
+                  </div>
+
+                  {/* 店員（Staff）のセリフ */}
+                  <div className="bg-slate-100 border-2 border-slate-300 rounded-2xl p-5 mb-5">
+                    <div className="flex items-center justify-between gap-3 mb-2">
+                      <span className="bg-red-600 text-white text-xs font-black px-3 py-1 rounded-full">🐝 Jollibee Staff（店員さん）</span>
+                      <button
+                        onClick={() => speak(currentTurn.staff)}
+                        className="bg-blue-500 hover:bg-blue-600 text-white font-bold text-xs px-4 py-2 rounded-full shadow flex items-center gap-1.5"
+                      >
+                        🔊 店員さんの声を聞く
+                      </button>
+                    </div>
+                    <p className="text-xl md:text-2xl font-note font-bold text-slate-800">{currentTurn.staff}</p>
+                    <p className="text-xs md:text-sm font-bold text-slate-500 mt-1">{currentTurn.staffJa}</p>
+                  </div>
+
+                  {/* お客さん（Customer＝自分）のセリフ ＆ マイク練習 */}
+                  <div className="bg-amber-50 border-4 border-amber-300 rounded-3xl p-6 text-center mb-6">
+                    <span className="inline-block bg-amber-600 text-white text-xs font-black px-3 py-1 rounded-full mb-3">
+                      🙋 あなたの番！（お客さん）
+                    </span>
+                    <p className="text-2xl md:text-3xl font-note font-bold text-amber-950 mb-2">{currentTurn.customer}</p>
+                    <p className="text-sm font-bold text-gray-600 mb-5">{currentTurn.customerJa}</p>
+
+                    <div className="flex items-center justify-center gap-4 flex-wrap">
+                      <button
+                        onClick={() => speak(currentTurn.customer)}
+                        className="px-5 py-3 rounded-full bg-blue-500 hover:bg-blue-600 text-white font-bold shadow-md flex items-center gap-2"
+                      >
+                        🔊 お手本を聞く
+                      </button>
+
+                      <button
+                        onClick={() => startListening(currentTurn.customer, advanceL4, () => setFailCount(prev => prev + 1))}
+                        disabled={isListening}
+                        className={`w-20 h-20 rounded-full shadow-lg text-3xl ${isListening ? 'bg-red-500 animate-pulse' : 'bg-teal-500 hover:bg-teal-600'} text-white transition flex items-center justify-center border-4 border-white`}
+                      >
+                        🎤
+                      </button>
+
+                      {failCount >= 3 && !isListening && !speechEnvError && isOnline && (
+                        <button
+                          onClick={advanceL4}
+                          className="bg-green-500 hover:bg-green-600 text-white font-bold px-5 py-3 rounded-full shadow-md text-sm animate-bounce"
+                        >
+                          💮 3回がんばった！（次へ）
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-xs font-bold text-gray-500 mt-3">
+                      {isListening ? "🔴 マイクに向かって英語で言おう..." : "店員さんの英語が自動で流れるよ！🎤を押して答えよう！"}
+                    </p>
+                    {feedbackMsg && (
+                      <p className={`mt-3 font-bold whitespace-pre-line ${feedbackMsg.includes("Excellent") ? "text-green-600 text-lg" : feedbackMsg.includes("⚠️") ? "text-red-600 bg-red-50 border-2 border-red-200 p-3 rounded-xl text-sm" : "text-amber-700 text-sm"}`}>
+                        {feedbackMsg}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 会話全体の確認リスト */}
+                  <div className="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                    <p className="text-xs font-extrabold text-gray-500 mb-2">📋 注文会話の全体フロー（クリックで移動もできます）</p>
+                    <div className="space-y-1.5 text-xs md:text-sm">
+                      {dialogue.map((d, idx) => (
+                        <button
+                          key={d.id}
+                          onClick={() => { setL4Turn(idx); setFailCount(0); setFeedbackMsg(""); }}
+                          className={`w-full text-left p-2 rounded-lg flex items-center justify-between transition ${idx === l4Turn ? 'bg-amber-100 border border-amber-400 font-bold text-amber-950' : idx < l4Turn ? 'text-green-700 bg-green-50/60' : 'text-gray-500 hover:bg-gray-100'}`}
+                        >
+                          <span className="font-note">{idx + 1}. {d.staff} → <strong>{d.customer}</strong></span>
+                          <span>{idx < l4Turn ? '✅' : idx === l4Turn ? '👉' : ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center animate-bounce-in">
+                  <div className="text-7xl mb-4">🎉🍔🍟</div>
+                  <h3 className="text-3xl font-extrabold text-amber-700 mb-2">ジョリビーでの注文クリア！</h3>
+                  <p className="text-gray-600 font-bold mb-6">
+                    「{l4Item.en}」をばっちり英語で注文できたね！<br/>
+                    ごほうびの「海のコイン集めゲーム」ができるようになったよ！
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button
+                      onClick={() => goToStep('GAME_INTRO')}
+                      className="bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-4 px-8 rounded-2xl text-xl shadow-lg"
+                    >
+                      🌊 今すぐ海のコインゲームであそぶ！
+                    </button>
+                    <button
+                      onClick={() => { setL4Turn(0); setL4Cleared(false); }}
+                      className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-4 px-6 rounded-2xl border-2 border-amber-300"
+                    >
+                      🔄 ちがうメニューでもういちど注文する
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面3: LESSON 6（Shopping! お買い物ロールプレイ）
+      // ==========================================
+      else if (step === 'LESSON6') {
+        const dialogue = getLesson6Dialogue(l6Item);
+        const currentTurn = dialogue[l6Turn] || dialogue[0];
+
+        const advanceL6 = () => {
+          setFailCount(0);
+          setFeedbackMsg("");
+          if (l6Turn < dialogue.length - 1) {
+            setL6Turn(prev => prev + 1);
+          } else {
+            if (currentTurn.staffAfter) {
+              speak(currentTurn.staffAfter);
+            }
+            setL6Cleared(true);
+            setCanPlayGame(true);
+            incrementClearStat('l6');
+          }
+        };
+
+        content = (
+          <div className="min-h-screen bg-gradient-to-b from-teal-50 to-emerald-50 p-4 flex flex-col items-center py-16 relative">
+            <BackButton />
+            <HomeButton />
+
+            <div className="w-full max-w-3xl bg-white rounded-3xl shadow-xl border-4 border-teal-300 overflow-hidden mt-4">
+              <div className="bg-gradient-to-r from-teal-600 to-emerald-600 text-white p-5 text-center">
+                <span className="text-xs font-black bg-white/20 px-3 py-1 rounded-full">LESSON 6 : Shopping!</span>
+                <h2 className="text-2xl md:text-3xl font-extrabold mt-2">🛍️ セブのおみやげをお買い物しよう！</h2>
+                <p className="text-sm text-teal-50 mt-1">買いたいおみやげを選んで、店員さんに英語でたずねてみよう！</p>
+              </div>
+
+              {!l6Cleared ? (
+                <div className="p-5 md:p-8">
+                  {/* おみやげ選択 */}
+                  <div className="bg-teal-50/80 border-2 border-teal-200 rounded-2xl p-4 mb-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                      <span className="text-xs font-extrabold text-teal-900">🎁 買いたいおみやげをえらぼう（タップで変更）</span>
+                      <span className="text-xs font-bold text-teal-700 bg-white px-2.5 py-0.5 rounded-full border border-teal-200">
+                        選択中: {l6Item.emoji} {l6Item.en} ({l6Item.price} pesos)
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {SHOPPING_ITEMS.map(item => (
+                        <button
+                          key={item.id}
+                          onClick={() => { setL6Item(item); setFailCount(0); setFeedbackMsg(""); }}
+                          className={`p-2.5 rounded-xl border-2 text-left transition flex items-center gap-2 ${l6Item.id === item.id ? 'bg-teal-600 text-white border-teal-700 shadow-sm' : 'bg-white hover:bg-teal-100 text-slate-800 border-teal-200'}`}
+                        >
+                          <span className="text-2xl shrink-0">{item.emoji}</span>
+                          <div className="min-w-0">
+                            <div className="font-note font-bold text-xs sm:text-sm truncate">{item.en}</div>
+                            <div className={`text-[10px] font-bold ${l6Item.id === item.id ? 'text-teal-100' : 'text-gray-500'}`}>{item.ja}</div>
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* 進捗バー */}
+                  <div className="flex items-center justify-between text-sm font-bold text-gray-500 mb-2">
+                    <span>お買い物ステップ {l6Turn + 1} / {dialogue.length}</span>
+                    <span>おみやげ: <strong className="text-teal-700 font-note">{l6Item.en}</strong></span>
+                  </div>
+                  <div className="w-full bg-gray-200 h-2.5 rounded-full overflow-hidden mb-5">
+                    <div className="bg-teal-500 h-full transition-all duration-300" style={{ width: `${((l6Turn + 1) / dialogue.length) * 100}%` }}></div>
+                  </div>
+
+                  {/* シチュエーション案内 または 店員（Staff）の返答 */}
+                  {currentTurn.staffBefore ? (
+                    <div className="bg-slate-100 border-2 border-slate-300 rounded-2xl p-5 mb-5">
+                      <div className="flex items-center justify-between gap-3 mb-2">
+                        <span className="bg-slate-700 text-white text-xs font-black px-3 py-1 rounded-full">🧑‍💼 Shop Staff（お店の人）</span>
+                        <button
+                          onClick={() => speak(currentTurn.staffBefore)}
+                          className="bg-blue-500 hover:bg-blue-600 text-white font-bold text-xs px-4 py-2 rounded-full shadow flex items-center gap-1.5"
+                        >
+                          🔊 お店の人の声を聞く
+                        </button>
+                      </div>
+                      <p className="text-xl md:text-2xl font-note font-bold text-slate-800">{currentTurn.staffBefore}</p>
+                      <p className="text-xs md:text-sm font-bold text-slate-500 mt-1">{currentTurn.staffBeforeJa}</p>
+                    </div>
+                  ) : (
+                    <div className="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 mb-5 text-center">
+                      <p className="text-sm font-extrabold text-amber-900">💡 {currentTurn.situation}</p>
+                    </div>
+                  )}
+
+                  {/* お客さん（Customer＝自分）のセリフ ＆ マイク練習 */}
+                  <div className="bg-teal-50 border-4 border-teal-300 rounded-3xl p-6 text-center mb-6">
+                    <span className="inline-block bg-teal-600 text-white text-xs font-black px-3 py-1 rounded-full mb-3">
+                      🙋 あなたの番！（お客さん）
+                    </span>
+                    <p className="text-2xl md:text-3xl font-note font-bold text-teal-950 mb-2">{currentTurn.customer}</p>
+                    <p className="text-sm font-bold text-gray-600 mb-5">{currentTurn.customerJa}</p>
+
+                    <div className="flex items-center justify-center gap-4 flex-wrap">
+                      <button
+                        onClick={() => speak(currentTurn.customer)}
+                        className="px-5 py-3 rounded-full bg-blue-500 hover:bg-blue-600 text-white font-bold shadow-md flex items-center gap-2"
+                      >
+                        🔊 お手本を聞く
+                      </button>
+
+                      <button
+                        onClick={() => startListening(currentTurn.customer, advanceL6, () => setFailCount(prev => prev + 1))}
+                        disabled={isListening}
+                        className={`w-20 h-20 rounded-full shadow-lg text-3xl ${isListening ? 'bg-red-500 animate-pulse' : 'bg-teal-500 hover:bg-teal-600'} text-white transition flex items-center justify-center border-4 border-white`}
+                      >
+                        🎤
+                      </button>
+
+                      {failCount >= 3 && !isListening && !speechEnvError && isOnline && (
+                        <button
+                          onClick={advanceL6}
+                          className="bg-green-500 hover:bg-green-600 text-white font-bold px-5 py-3 rounded-full shadow-md text-sm animate-bounce"
+                        >
+                          💮 3回がんばった！（次へ）
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-xs font-bold text-gray-500 mt-3">
+                      {isListening ? "🔴 マイクに向かって英語で話そう..." : "🔊でお手本を確認して、🎤を押して話しかけよう！"}
+                    </p>
+                    {feedbackMsg && (
+                      <p className={`mt-3 font-bold whitespace-pre-line ${feedbackMsg.includes("Excellent") ? "text-green-600 text-lg" : feedbackMsg.includes("⚠️") ? "text-red-600 bg-red-50 border-2 border-red-200 p-3 rounded-xl text-sm" : "text-amber-700 text-sm"}`}>
+                        {feedbackMsg}
+                      </p>
+                    )}
+                  </div>
+
+                  {/* 会話全体の確認リスト */}
+                  <div className="bg-gray-50 rounded-2xl p-4 border border-gray-200">
+                    <p className="text-xs font-extrabold text-gray-500 mb-2">📋 お買い物会話の全体フロー（クリックで移動もできます）</p>
+                    <div className="space-y-1.5 text-xs md:text-sm">
+                      {dialogue.map((d, idx) => (
+                        <button
+                          key={d.id}
+                          onClick={() => { setL6Turn(idx); setFailCount(0); setFeedbackMsg(""); }}
+                          className={`w-full text-left p-2 rounded-lg flex items-center justify-between transition ${idx === l6Turn ? 'bg-teal-100 border border-teal-400 font-bold text-teal-950' : idx < l6Turn ? 'text-green-700 bg-green-50/60' : 'text-gray-500 hover:bg-gray-100'}`}
+                        >
+                          <span className="font-note">
+                            {idx + 1}. {d.staffBefore ? `${d.staffBefore} → ` : ''}<strong>{d.customer}</strong>{d.staffAfter ? ` → ${d.staffAfter}` : ''}
+                          </span>
+                          <span>{idx < l6Turn ? '✅' : idx === l6Turn ? '👉' : ''}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-8 text-center animate-bounce-in">
+                  <div className="text-7xl mb-4">🎉🛍️🎁</div>
+                  <h3 className="text-3xl font-extrabold text-teal-800 mb-2">Thank you! お買い物クリア！</h3>
+                  <p className="text-gray-600 font-bold mb-6">
+                    セブのおみやげ「{l6Item.en}」を英語で買えたね！<br/>
+                    ごほうびの「海のコイン集めゲーム」ができるようになったよ！
+                  </p>
+                  <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button
+                      onClick={() => goToStep('GAME_INTRO')}
+                      className="bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-4 px-8 rounded-2xl text-xl shadow-lg"
+                    >
+                      🌊 今すぐ海のコインゲームであそぶ！
+                    </button>
+                    <button
+                      onClick={() => { setL6Turn(0); setL6Cleared(false); }}
+                      className="bg-teal-100 hover:bg-teal-200 text-teal-900 font-bold py-4 px-6 rounded-2xl border-2 border-teal-300"
+                    >
+                      🔄 ちがうおみやげでもういちど練習する
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面4: LESSON 5 - INPUT（日本文化プレゼン原稿づくり）
+      // ==========================================
+      else if (step === 'INPUT') {
+        const displaySpeaker = (studentName && studentName.trim()) ? studentName.trim() : 'Momotaro';
+
+        content = (
+          <div className="min-h-screen p-4 flex flex-col items-center py-14 relative bg-rose-50">
+            <BackButton />
+            <HomeButton />
+            <div className="w-full max-w-2xl text-center pb-24 mt-4">
+              <div className="bg-white py-4 px-6 rounded-3xl border-4 border-rose-200 shadow-sm mb-6">
+                <span className="text-xs font-black text-rose-700 bg-rose-100 px-3 py-1 rounded-full">LESSON 5 : Japanese Culture</span>
+                <h2 className="text-2xl font-extrabold text-rose-800 mt-2">セブの先生に日本文化をプレゼンしよう！</h2>
+                <p className="text-xs text-gray-500 font-bold mt-1">
+                  発表する名前: <strong className="text-rose-700 font-note">{displaySpeaker}</strong>（英語でも日本語でも入力OK！）
+                </p>
+              </div>
+
+              {/* お手本テーマのワンタップ入力 */}
+              <div className="bg-rose-100/70 border-2 border-rose-300 rounded-2xl p-4 mb-6 text-left">
+                <p className="text-xs font-extrabold text-rose-900 mb-2">✨ お手本テーマ（押すと見本が入るよ！自分なりに書きかえてもOK！）</p>
+                <div className="flex flex-wrap gap-2">
+                  {CULTURE_PRESETS.map((p) => (
+                    <button
+                      key={p.topic}
+                      onClick={() => {
+                        const next = [...inputs];
+                        next[0].action = p.topic;
+                        next[1].action = p.reason;
+                        next[2].action = p.specific;
+                        next[3].action = p.detail;
+                        setInputs(next);
+                      }}
+                      className="text-xs bg-white hover:bg-rose-50 border border-rose-400 text-rose-900 font-bold px-3 py-1.5 rounded-full shadow-sm transition"
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              
+              {/* プレゼン項目入力フォーム */}
+              <div className="bg-white p-6 rounded-3xl mb-6 border-4 border-rose-100 shadow-md text-left">
+                {inputs.map((inp, idx) => (
+                  <div key={idx} className="mb-6 border-b border-gray-100 pb-5 last:border-0 last:pb-0">
+                    <h3 className="font-extrabold text-gray-800 mb-2 flex flex-wrap items-center gap-2">
+                      <span className="bg-rose-600 text-white text-xs px-2.5 py-0.5 rounded-full">項目 {idx + 1}</span>
+                      <span>{inp.label}</span>
+                    </h3>
+                    <p className="text-xs text-gray-400 font-bold mb-2">例: {inp.example}</p>
+
+                    <input
+                      type="text"
+                      value={inp.action || ''}
+                      onChange={e => {
+                        const newInputs = [...inputs];
+                        newInputs[idx].action = e.target.value;
+                        setInputs(newInputs);
+                      }}
+                      className="w-full p-3.5 border-2 border-rose-200 rounded-xl font-bold text-lg focus:outline-none focus:border-rose-500 bg-rose-50/40 mb-2.5 font-note"
+                      placeholder="英語または日本語で入力してね"
+                    />
+                    
+                    <div className="flex flex-wrap gap-1.5">
+                      {(() => {
+                        let options = [];
+                        if (idx === 0) {
+                          options = [
+                            { label: 'sushi (すし)', val: 'sushi' },
+                            { label: 'origami (折り紙)', val: 'origami' },
+                            { label: 'Japanese anime (アニメ)', val: 'Japanese anime' },
+                            { label: 'ramen (ラーメン)', val: 'ramen' },
+                            { label: 'takoyaki (たこ焼き)', val: 'takoyaki' },
+                            { label: 'Mt. Fuji (富士山)', val: 'Mt. Fuji' },
+                            { label: 'kimono (着物)', val: 'kimono' }
+                          ];
+                        } else if (idx === 1) {
+                          options = [
+                            { label: 'delicious and popular', val: 'delicious and popular' },
+                            { label: 'fun and traditional', val: 'fun and traditional' },
+                            { label: 'exciting and famous', val: 'exciting and famous' },
+                            { label: 'very beautiful', val: 'very beautiful' },
+                            { label: 'cool and interesting', val: 'cool and interesting' }
+                          ];
+                        } else if (idx === 2) {
+                          options = [
+                            { label: 'salmon sushi', val: 'salmon sushi' },
+                            { label: 'a paper crane', val: 'a paper crane' },
+                            { label: 'Doraemon', val: 'Doraemon' },
+                            { label: 'miso ramen', val: 'miso ramen' },
+                            { label: 'Mt. Fuji in winter', val: 'Mt. Fuji in winter' }
+                          ];
+                        } else if (idx === 3) {
+                          options = [
+                            { label: 'fresh fish on vinegared rice', val: 'fresh fish on vinegared rice' },
+                            { label: 'colorful and beautiful', val: 'colorful and beautiful' },
+                            { label: 'a cat robot from the future', val: 'a cat robot from the future' },
+                            { label: 'very popular in Japan', val: 'very popular in Japan' },
+                            { label: 'the highest mountain in Japan', val: 'the highest mountain in Japan' }
+                          ];
+                        }
+                        
+                        return options.map(opt => (
+                          <button
+                            key={opt.val}
+                            onClick={() => {
+                              const newInputs = [...inputs];
+                              newInputs[idx].action = opt.val;
+                              setInputs(newInputs);
+                            }}
+                            className={`text-xs border px-3 py-1.5 rounded-full font-bold transition-colors ${inp.action === opt.val ? 'bg-rose-600 text-white border-rose-700' : 'bg-white border-gray-300 text-gray-700 hover:bg-rose-100'}`}
+                          >
+                            {opt.label}
+                          </button>
+                        ));
+                      })()}
+                    </div>
+                  </div>
+                ))}
+
+                {/* 写真・画面を見せるプラス表現の選択 */}
+                <div className="mb-4 pt-2">
+                  <h3 className="font-extrabold text-gray-800 mb-2 text-sm">🖼️ 写真やスライドを見せるときのセリフ</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {[
+                      { label: 'Look at the picture. (写真を見てください)', val: 'Look at the picture.' },
+                      { label: 'Look at the shared file. (共有画面を見てください)', val: 'Look at the shared file.' }
+                    ].map(vp => (
+                      <button
+                        key={vp.val}
+                        onClick={() => setVisualPhrase(vp.val)}
+                        className={`text-xs px-3.5 py-2 rounded-xl font-bold border-2 transition ${visualPhrase === vp.val ? 'bg-sky-600 text-white border-sky-700' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                      >
+                        {vp.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                
+                {translatingState ? (
+                  <div className="bg-rose-50 p-4 rounded-xl border-2 border-rose-200 mt-4 text-center animate-pulse">
+                    <p className="text-rose-700 font-bold text-lg">⏳ プレゼン原稿をつくっています...</p>
+                  </div>
+                ) : (
+                  <button
+                    onClick={handleBuildLesson5Speech}
+                    disabled={!isAllInputsFilled}
+                    className={`w-full mt-4 text-xl font-extrabold py-5 rounded-2xl shadow-md transition transform ${isAllInputsFilled ? 'bg-rose-600 hover:bg-rose-700 text-white hover:-translate-y-1' : 'bg-gray-300 text-gray-500 cursor-not-allowed'}`}
+                  >
+                    ✨ プレゼンの英語原稿にする！
+                  </button>
+                )}
+                {!isAllInputsFilled && <p className="text-center text-sm text-red-500 font-bold mt-3">※4つすべての項目を入力してね！</p>}
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面5: LESSON 5 - NOTE_WRITE（ワークシート6ページ書き写し4線画面）
+      // ==========================================
+      else if (step === 'NOTE_WRITE') {
+        const splitLines = splitSpeechIntoLines(viewingWork.sentence);
+
+        content = (
+          <div className="min-h-screen bg-yellow-50 p-4 flex flex-col items-center py-14 relative">
+            <BackButton />
+            <HomeButton />
+            <div className="w-full max-w-4xl bg-white p-5 md:p-8 rounded-3xl shadow-xl border-4 border-yellow-300 mb-20 mt-8">
+              <h2 className="text-2xl md:text-3xl font-extrabold text-yellow-700 mb-3 text-center">📝 ワークシート（6ページ上）に書きうつそう！</h2>
+              <p className="text-center font-bold text-gray-600 mb-6">
+                日本文化プレゼンの英語原稿をワークシートやノートに書きうつそう。<br/>
+                書きおわったら、先生にチェックしてもらおう！
+              </p>
+              
+              <div className="bg-white border-2 border-gray-300 p-4 md:p-6 rounded-2xl shadow-inner mb-8 space-y-4">
+                {splitLines.map((line, i) => (
+                  <div key={i} className="w-full overflow-x-auto custom-scrollbar">
+                    <div className="four-lines-bg rounded-lg border border-gray-200 flex items-center justify-between min-w-max bg-white px-4">
+                      <span className="font-note-large font-bold text-gray-800 whitespace-nowrap pr-6">
+                        {line}
+                      </span>
+                      <button
+                        onClick={() => speak(line)}
+                        className="bg-blue-100 hover:bg-blue-200 text-blue-700 w-10 h-10 rounded-full flex items-center justify-center text-lg shadow-sm shrink-0"
+                        title="発音を聞く"
+                      >
+                        🔊
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+              
+              <button
+                onClick={() => goToStep('TEACHER_CHECK')}
+                className="w-full bg-amber-500 hover:bg-amber-600 text-white text-xl font-extrabold py-5 rounded-2xl shadow-lg transition"
+              >
+                🙋 先生にチェックしてもらう
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面6: LESSON 5 - TEACHER_CHECK（先生チェック・修正画面）
+      // ==========================================
+      else if (step === 'TEACHER_CHECK') {
+        content = (
+          <div className="min-h-screen bg-gray-200 p-4 flex flex-col items-center py-14 relative">
+            <BackButton />
+            <HomeButton />
+            <div className="w-full max-w-3xl bg-white p-6 md:p-8 rounded-3xl shadow-2xl border-8 border-gray-400 relative mt-10">
+              <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 bg-gray-700 text-white px-8 py-2 rounded-full font-bold text-lg shadow-md">先生用 確認・修正画面</div>
+              <p className="text-center font-bold text-gray-700 mt-6 mb-6">児童のプレゼン原稿を確認し、必要であれば以下の英文を手直ししてください。</p>
+              
+              <div className="mb-8">
+                <label className="block text-sm font-bold text-teal-700 mb-2">プレゼン英文の修正（文ごとに区切って発音練習に反映されます）</label>
+                <textarea
+                  value={viewingWork.sentence}
+                  onChange={e => setViewingWork({ ...viewingWork, sentence: e.target.value })}
+                  rows="4"
+                  className="w-full p-4 border-2 border-teal-400 rounded-xl font-note font-bold text-2xl text-teal-800 focus:outline-none focus:bg-teal-50 leading-relaxed"
+                />
+              </div>
+              
+              <button
+                onClick={() => goToStep('IMAGE_INPUT')}
+                className="w-full bg-green-500 text-white text-xl font-bold py-5 rounded-2xl shadow-lg hover:bg-green-600 transition"
+              >
+                ✅ チェック完了（画像さがし・発音練習へ）
+              </button>
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面7: LESSON 5 - IMAGE_INPUT（文章確認＆画像URL必須セット）
+      // ==========================================
+      else if (step === 'IMAGE_INPUT') {
+        const canProceed = viewingWork && viewingWork.img && viewingWork.img.trim() !== "";
+        let searchKeyword = 'Japanese culture';
+        if (viewingWork && viewingWork.inputs) {
+          if (viewingWork.inputs[2] && viewingWork.inputs[2].action) {
+            searchKeyword = viewingWork.inputs[2].action;
+          } else if (viewingWork.inputs[0] && viewingWork.inputs[0].action) {
+            searchKeyword = viewingWork.inputs[0].action;
+          }
+        }
+
+        const saveAndStartPractice = () => {
+          if (!canProceed) {
+            showNotice('🖼️ 画像アドレス（URL）を入れてから進んでね！');
+            return;
+          }
+          const isExisting = savedWorks.some(w => w.date === viewingWork.date);
+          if (isExisting) {
+            updateWork(viewingWork.date, viewingWork.sentence, viewingWork.img);
+          } else {
+            saveWork(viewingWork);
+          }
+          setFailCount(0);
+          setLocalVoiceCleared(false);
+          setPracticeIndex(0);
+          setFeedbackMsg("");
+          goToStep('VIEW_SLIDESHOW');
+        };
+        
+        content = (
+          <div className="min-h-screen p-4 flex flex-col items-center py-14 relative bg-rose-50">
+            <BackButton />
+            <HomeButton />
+            <div className="w-full max-w-2xl bg-white p-6 md:p-8 rounded-3xl shadow-xl border-4 border-rose-200 mt-6">
+              <h2 className="text-2xl font-extrabold text-rose-800 mb-4 text-center">✍️ 日本文化プレゼンの原稿をかくにんしよう</h2>
+              
+              <div className="bg-gray-50 p-5 rounded-2xl border-2 border-gray-200 shadow-inner mb-6">
+                <textarea
+                  value={viewingWork.sentence}
+                  onChange={e => setViewingWork({ ...viewingWork, sentence: e.target.value })}
+                  className="w-full p-3 border-2 border-rose-300 rounded-xl font-note text-xl md:text-2xl text-gray-800 focus:outline-none focus:bg-white bg-white resize-none leading-relaxed"
+                  rows="4"
+                />
+                <button
+                  onClick={() => speak(viewingWork.sentence)}
+                  className="mt-2 bg-blue-100 hover:bg-blue-200 text-blue-700 font-bold py-2 px-4 rounded-lg shadow-sm border border-blue-300"
+                >
+                  🔊 通しでスピーチ音声を聞く
+                </button>
+              </div>
+
+              <h3 className="text-lg font-extrabold text-rose-800 mb-3 text-center">🖼️ セブの先生に見せる写真をセットしよう！（必須）</h3>
+              
+              <div className="bg-gray-50 p-4 rounded-2xl border-2 border-gray-200 shadow-sm">
+                <a
+                  href={`https://www.google.com/search?tbm=isch&q=${encodeURIComponent(searchKeyword)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block mb-3 bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold py-2.5 px-5 rounded-xl shadow-sm border border-rose-300 transition-colors w-full text-center"
+                >
+                  🔍 「{searchKeyword}」でGoogle画像検索（別タブ）
+                </a>
+
+                <label className="block text-xs font-bold text-gray-600 mb-1">画像アドレス（URL）をはりつけ <span className="text-red-500">※必ず入力してね</span></label>
+                <input
+                  type="text"
+                  value={viewingWork.img || ''}
+                  onChange={e => setViewingWork({ ...viewingWork, img: e.target.value })}
+                  placeholder="https://..."
+                  className="w-full p-3 border-2 border-gray-300 rounded-xl text-sm font-bold focus:outline-none focus:border-rose-500 bg-white mb-3"
+                />
+                
+                {viewingWork.img && (
+                  <div className="relative flex justify-center">
+                    <img
+                      src={viewingWork.img}
+                      alt="preview"
+                      onError={(e) => { e.target.style.display = 'none'; showNotice('画像が読み込めませんでした。別の画像アドレスをためしてね！'); }}
+                      className="h-44 object-cover rounded-xl shadow-md border-2 border-gray-300"
+                    />
+                  </div>
+                )}
+              </div>
+              
+              <button
+                onClick={saveAndStartPractice}
+                disabled={!canProceed}
+                className={`w-full mt-6 text-xl font-extrabold py-5 rounded-2xl shadow-lg transition transform ${canProceed ? 'bg-rose-600 hover:bg-rose-700 text-white hover:-translate-y-1' : 'bg-gray-300 text-gray-500 cursor-not-allowed'}`}
+              >
+                🎤 スライドでプレゼン発音練習スタート！ ▶
+              </button>
+              {!canProceed && (
+                <p className="text-center text-sm text-red-500 font-bold mt-2">
+                  ※画像アドレス（URL）を入れると次へ進めるよ！
+                </p>
+              )}
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面8: LESSON 5 - VIEW_SLIDESHOW（1文ずつ発音練習＆発表スライド）
+      // ==========================================
+      else if (step === 'VIEW_SLIDESHOW') {
+        const toggleFullscreen = () => {
+          const elem = document.getElementById('slide-fullscreen-container');
+          if (!elem) return;
+          if (!document.fullscreenElement) {
+            elem.requestFullscreen().catch(() => {});
+          } else {
+            document.exitFullscreen();
+          }
+        };
+
+        const practiceSentences = splitSpeechIntoLines(viewingWork.sentence);
+        const targetSentence = practiceSentences[practiceIndex] || '';
+
+        const advanceSlideSentence = () => {
+          if (practiceIndex < practiceSentences.length - 1) {
+            setFeedbackMsg("Good! 👏 つぎの文も笑顔で言ってみよう！");
+            setPracticeIndex(prev => prev + 1);
+          } else {
+            setLocalVoiceCleared(true);
+            incrementClearStat('l5');
+            if (!viewingWork.hasPlayedGame) {
+              setFeedbackMsg("Great! 🎉 日本文化プレゼン完成！海のコインゲームができるようになったよ！");
+              setCanPlayGame(true);
+              updateWorkGameStatus(viewingWork.date);
+            } else {
+              setFeedbackMsg("Great! 🎉 最後まで堂々とスピーチできたね！");
+            }
+          }
+          setFailCount(0);
+        };
+
+        content = (
+          <div id="slide-fullscreen-container" className="fixed inset-0 bg-black flex flex-col z-50">
+            <div className="flex-1 flex items-center justify-center p-2 md:p-6">
+              <div className="w-full h-full max-h-[92vh] max-w-5xl slide-bg rounded-2xl md:rounded-3xl shadow-[0_0_50px_rgba(255,255,255,0.15)] overflow-hidden relative flex flex-col border-4 border-slate-700">
+                
+                <button onClick={() => { if (document.fullscreenElement) document.exitFullscreen(); setStep('HOME'); setStepHistory(['HOME']); }} className="absolute top-4 left-4 bg-white/90 text-slate-900 px-4 py-2 rounded-full font-bold z-20 shadow">🏠 ホーム</button>
+                <button onClick={toggleFullscreen} className="absolute top-4 right-20 bg-gray-800/80 text-white w-11 h-11 rounded-full flex items-center justify-center text-lg shadow-lg z-20 hover:bg-gray-700 border border-gray-600" title="全画面表示">⛶</button>
+                <button onClick={() => speak(viewingWork.sentence)} className="absolute top-4 right-4 bg-rose-500 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl shadow-lg z-20 hover:bg-rose-600 border-2 border-white" title="全文読み上げ">🔊</button>
+                
+                <button onClick={() => {
+                  if (document.fullscreenElement) document.exitFullscreen(); 
+                  goToStep('IMAGE_INPUT');
+                }} className="absolute top-16 right-4 bg-yellow-500 text-white px-4 py-1.5 rounded-full text-sm font-bold z-20 shadow-lg hover:bg-yellow-600 border border-white">
+                  ✏️ 修正する
+                </button>
+
+                {/* ビジュアル表示エリア */}
+                <div className="flex-1 min-h-0 w-full flex items-center justify-center bg-slate-900/60 relative p-4">
+                  {viewingWork.img ? (
+                    <img src={viewingWork.img} alt="Japanese Culture Presentation" className="w-full h-full object-contain rounded-xl" />
+                  ) : (
+                    <div className="text-center text-white/90 px-6">
+                      <div className="text-6xl md:text-7xl mb-3">🗾🍣🌸</div>
+                      <p className="text-amber-300 font-extrabold text-sm tracking-widest uppercase mb-1">LESSON 5 : JAPANESE CULTURE PRESENTATION</p>
+                      <p className="text-lg md:text-2xl font-note font-bold text-white max-w-2xl leading-relaxed">{viewingWork.sentence}</p>
+                    </div>
+                  )}
+                </div>
+                
+                {/* 下部：1文ずつの発音練習パネル */}
+                <div className="shrink-0 w-full bg-slate-950 px-4 py-5 flex flex-col items-center justify-center text-center border-t-2 border-slate-800 min-h-[34vh]">
+                  {!localVoiceCleared ? (
+                    <div className="bg-slate-900 p-5 rounded-2xl border border-slate-700 w-full max-w-3xl">
+                      <div className="flex flex-col items-center">
+                        <p className="text-amber-300 font-bold mb-2 text-xs sm:text-sm">
+                          ゆっくり・はっきり・笑顔でスピーチしよう！ ({practiceIndex + 1} / {practiceSentences.length})
+                        </p>
+                        
+                        <div className="mb-4 text-lg md:text-2xl font-note leading-snug text-center flex flex-wrap justify-center gap-x-2 gap-y-1">
+                          {practiceSentences.map((s, i) => (
+                            <span key={i} className={`transition-all duration-300 ${i === practiceIndex ? 'text-yellow-300 font-bold underline decoration-amber-400' : (i < practiceIndex ? 'text-emerald-400' : 'text-slate-500')}`}>
+                              {s}
+                            </span>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center justify-center gap-4 mb-2 flex-wrap">
+                          <button onClick={() => speak(targetSentence)} className="w-12 h-12 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-xl shadow-lg border-2 border-blue-300 flex items-center justify-center" title="今の文を聞く">🔊</button>
+                          
+                          <button
+                            onClick={() => startListening(targetSentence, advanceSlideSentence, () => setFailCount(prev => prev + 1))}
+                            disabled={isListening}
+                            className={`w-16 h-16 rounded-full shadow-lg text-2xl ${isListening ? 'bg-red-500 animate-pulse' : 'bg-teal-500 hover:bg-teal-600'} text-white transition flex items-center justify-center border-2 border-white`}
+                          >
+                            🎤
+                          </button>
+                          
+                          {failCount >= 3 && !isListening && !speechEnvError && isOnline && (
+                            <button
+                              onClick={advanceSlideSentence}
+                              className="text-sm bg-green-500 hover:bg-green-600 text-white px-4 py-2.5 rounded-full transition shadow border border-green-400 font-bold"
+                            >
+                              💮 3回がんばった！（次へ）
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-slate-400 font-bold text-xs">{isListening ? "🔴 英語で発表してみよう..." : "黄色い文をマイクに向かって読もう！"}</p>
+                        {feedbackMsg && <p className={feedbackMsg.includes("⚠️") ? "text-red-200 bg-red-950/90 border border-red-500 px-4 py-2.5 rounded-xl font-bold mt-2 whitespace-pre-line text-sm" : feedbackMsg.includes("ていねいに") ? "text-yellow-400 font-bold mt-2 whitespace-pre-line text-sm" : "text-emerald-400 font-bold mt-2 text-sm"}>{feedbackMsg}</p>}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="animate-bounce-in w-full max-w-2xl">
+                      <p className="text-white text-lg md:text-2xl font-bold font-note leading-relaxed mb-3">{viewingWork.sentence}</p>
+                      <p className="text-emerald-400 font-extrabold text-xl mb-2">✨ 日本文化プレゼン 全文クリア！ ✨</p>
+                      {feedbackMsg && <p className="text-sm text-yellow-300 font-bold mb-4">{feedbackMsg}</p>}
+                      <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                        {canPlayGame && (
+                          <button
+                            onClick={() => {
+                              if (document.fullscreenElement) document.exitFullscreen();
+                              goToStep('GAME_INTRO');
+                            }}
+                            className="bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-3 px-6 rounded-full text-lg shadow-md"
+                          >
+                            🌊 海のコインゲームであそぶ！
+                          </button>
+                        )}
+                        <button
+                          onClick={() => {
+                            if (document.fullscreenElement) document.exitFullscreen();
+                            setStep('HOME');
+                            setStepHistory(['HOME']);
+                          }}
+                          className="bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 px-6 rounded-full text-lg shadow-md"
+                        >
+                          🏠 ホームにもどる
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      // ==========================================
+      // 画面9: GAME_INTRO & GAME（16:9 海の3Dコインあつめゲーム）
+      // ==========================================
+      else if (step === 'GAME_INTRO') {
+        content = (
+          <div className="min-h-screen bg-cyan-950 p-4 flex items-center justify-center relative">
+            <BackButton />
+            <HomeButton />
+            <div className="max-w-lg w-full bg-cyan-900 rounded-3xl shadow-2xl p-8 text-center border-4 border-cyan-500/60">
+              <h2 className="text-3xl font-bold text-white mb-6">🌊 海のコインあつめゲーム！</h2>
+              <div className="bg-cyan-950/70 p-6 rounded-2xl mb-8 border border-cyan-700">
+                <div className="text-6xl mb-4 text-center flex justify-center items-center gap-3">
+                  <span>🪸</span>
+                  <span>🪙</span>
+                  <span className="animate-bounce">{currentStage.emoji}</span>
+                  <span>🔥</span>
+                  <span>🐲</span>
+                </div>
+                <p className="text-lg font-bold text-cyan-100 leading-relaxed text-left">
+                  海の中を進んで <span className="text-cyan-300">{currentStage.name}</span> とコインを集めよう！<br/><br/>
+                  <span className="text-yellow-300">操作:</span> 矢印キー または W,A,S,D（画面の矢印ボタンも使えるよ）<br/>
+                  <span className="text-orange-400">注意:</span> 敵キャラ(🐲・👾)や、敵が吹く<span className="text-red-400">火の玉(🔥)</span>に当たると しばらく動けなくなるよ！<br/><br/>
+                  {helpers.length > 0 && <span className="block text-emerald-300 text-sm mb-2 font-bold">✨ お助けキャラが敵を追いかけて追い払い、火の玉(🔥)も消してくれるよ！ ✨</span>}
+                  {hasAllLessonsCleared && <span className="block text-amber-300 text-sm mb-2 font-bold">🐋 全レッスンクリア特典「{SPECIAL_HELPER.name}」が出撃！敵や火の玉を消してコインも集めてくれるよ！</span>}
+                  制限時間は <span className="text-white text-2xl">30秒</span>！
+                </p>
+              </div>
+              <button onClick={() => goToStep('GAME')} className="bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white font-bold py-4 px-12 rounded-full text-2xl shadow-[0_0_20px_rgba(6,182,212,0.6)] w-full transition transform hover:scale-105 border-2 border-cyan-300">
+                海へダイブ！（スタート）
+              </button>
+            </div>
+          </div>
+        );
+      }
+      else if (step === 'GAME') {
+        content = (
+          <div className="fixed inset-0 bg-cyan-950 flex flex-col touch-none overflow-hidden h-screen w-screen">
+            <div className="absolute top-2.5 left-3 z-50">
+              <button onClick={() => { setStep('HOME'); setStepHistory(['HOME']); }} className="bg-cyan-900/90 text-white px-4 py-1.5 rounded-full font-bold border-2 border-cyan-300/60 backdrop-blur shadow-lg text-sm">
+                ◀ ホーム
+              </button>
+            </div>
+            <ThreeCoinGame playerEmoji={currentStage.emoji} helpers={helpers} specialHelper={hasAllLessonsCleared ? SPECIAL_HELPER : null} onFinish={(coins) => {
+              saveProgress(totalCoins + coins, items, level, exp, helpers);
+              setCanPlayGame(false);
+              showNotice(`ゲーム終了！ 🪙 ${coins} コインゲットしたよ！`);
+              setStep('HOME');
+              setStepHistory(['HOME']);
+            }} />
+          </div>
+        );
+      }
+
+      return (
+        <div className={`relative ${step === 'GAME' ? 'h-screen w-screen overflow-hidden' : 'min-h-screen'}`}>
+          {/* オフライン警告バー */}
+          {!isOnline && (
+            <div className="fixed top-0 left-0 right-0 z-50 bg-red-600 text-white font-extrabold py-2 px-4 text-center text-xs sm:text-sm shadow-lg">
+              ⚠️ インターネットが切断されています。音声入力を使うにはネットに接続してください。
+            </div>
+          )}
+          {/* 通知バナー */}
+          {noticeBanner && (
+            <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 bg-slate-900 text-white font-bold px-6 py-3 rounded-full shadow-2xl border-2 border-amber-400 animate-bounce-in text-sm md:text-base">
+              {noticeBanner}
+            </div>
+          )}
+          {content}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(<App />);
+  </script>
+</body>
+</html>
