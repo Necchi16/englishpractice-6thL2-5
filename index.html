@@ -1410,7 +1410,16 @@
       const prevReq = currentStage.reqExp || 0;
       const progressPercent = Math.min(100, Math.max(0, ((exp - prevReq) / Math.max(1, nextReq - prevReq)) * 100));
       const isAllInputsFilled = inputs.every(inp => inp.action && inp.action.trim() !== '');
-      const hasAllLessonsCleared = (clearStats.l4 || 0) > 0 && (clearStats.l5 || 0) > 0 && (clearStats.l6 || 0) > 0;
+
+      // レッスン進行ロック判定（L4のみ → L5のみ → L6のみ → 全レッスン解放）
+      const l4Done = (clearStats.l4 || 0) > 0;
+      const l5Done = (clearStats.l5 || 0) > 0;
+      const l6Done = (clearStats.l6 || 0) > 0;
+      const hasAllLessonsCleared = l4Done && l5Done && l6Done;
+
+      const canPlayL4 = !l4Done || hasAllLessonsCleared;
+      const canPlayL5 = (l4Done && !l5Done) || hasAllLessonsCleared;
+      const canPlayL6 = (l4Done && l5Done && !l6Done) || hasAllLessonsCleared;
 
       // ==========================================
       // パスコードロック画面（未解除時）
@@ -1533,13 +1542,29 @@
                   />
                 </div>
 
+                {/* 現在の進行ステップ案内バー */}
+                <div className={`rounded-2xl p-3.5 mb-5 border-2 flex items-center justify-center gap-2 font-extrabold text-sm md:text-base ${hasAllLessonsCleared ? 'bg-emerald-50 border-emerald-300 text-emerald-800' : 'bg-amber-50 border-amber-300 text-amber-900'}`}>
+                  {!l4Done && (
+                    <span>🎯 ステップ 1 / 3：まずは <strong>Lesson 4（ジョリビー注文）</strong> に挑戦しよう！</span>
+                  )}
+                  {l4Done && !l5Done && (
+                    <span>🎯 ステップ 2 / 3：次は <strong>Lesson 5（日本文化プレゼン）</strong> に挑戦しよう！</span>
+                  )}
+                  {l4Done && l5Done && !l6Done && (
+                    <span>🎯 ステップ 3 / 3：最後は <strong>Lesson 6（お買い物）</strong> に挑戦しよう！（クリアで全レッスン解放！）</span>
+                  )}
+                  {hasAllLessonsCleared && (
+                    <span>🌟 全レッスンクリア達成！どのレッスンも自由に選んで練習できるよ！</span>
+                  )}
+                </div>
+
                 {/* Lesson 4〜6 選択カード */}
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
                   {/* Lesson 4 */}
-                  <div className="bg-gradient-to-b from-amber-50 to-white rounded-2xl p-5 border-2 border-amber-200 shadow-sm flex flex-col justify-between text-left">
+                  <div className={`rounded-2xl p-5 border-2 shadow-sm flex flex-col justify-between text-left transition ${canPlayL4 ? 'bg-gradient-to-b from-amber-50 to-white border-amber-300 ring-2 ring-amber-200' : 'bg-slate-100/80 border-slate-200 opacity-75'}`}>
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="bg-amber-500 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 4</span>
+                        <span className={`${canPlayL4 ? 'bg-amber-500' : 'bg-slate-400'} text-white text-xs font-black px-3 py-1 rounded-full`}>LESSON 4</span>
                         {clearStats.l4 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l4}回クリア</span>}
                       </div>
                       <h3 className="text-lg font-extrabold text-slate-800 mb-1">🍔 At Jollibee</h3>
@@ -1547,19 +1572,28 @@
                         大人気店ジョリビーでの注文ロールプレイ！メニューと店内・持ち帰りを選んで注文しよう。
                       </p>
                     </div>
-                    <button
-                      onClick={() => { setL4Turn(0); setL4Cleared(false); goToStep('LESSON4'); }}
-                      className="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
-                    >
-                      ▶ ジョリビー注文を練習！
-                    </button>
+                    {canPlayL4 ? (
+                      <button
+                        onClick={() => { setL4Turn(0); setL4Cleared(false); goToStep('LESSON4'); }}
+                        className="w-full bg-amber-500 hover:bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                      >
+                        ▶ ジョリビー注文を練習！
+                      </button>
+                    ) : (
+                      <button
+                        disabled
+                        className="w-full bg-slate-300 text-slate-600 font-extrabold py-3 px-2 rounded-xl text-xs cursor-not-allowed"
+                      >
+                        ✅ クリア済み（Lesson 6クリアで再解放）
+                      </button>
+                    )}
                   </div>
 
                   {/* Lesson 5 */}
-                  <div className="bg-gradient-to-b from-rose-50 to-white rounded-2xl p-5 border-2 border-rose-200 shadow-sm flex flex-col justify-between text-left">
+                  <div className={`rounded-2xl p-5 border-2 shadow-sm flex flex-col justify-between text-left transition ${canPlayL5 ? 'bg-gradient-to-b from-rose-50 to-white border-rose-300 ring-2 ring-rose-200' : 'bg-slate-100/80 border-slate-200 opacity-75'}`}>
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="bg-rose-600 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 5</span>
+                        <span className={`${canPlayL5 ? 'bg-rose-600' : 'bg-slate-400'} text-white text-xs font-black px-3 py-1 rounded-full`}>LESSON 5</span>
                         {clearStats.l5 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l5}回クリア</span>}
                       </div>
                       <h3 className="text-lg font-extrabold text-slate-800 mb-1">🗾 Japanese Culture</h3>
@@ -1567,19 +1601,28 @@
                         セブの先生に日本の文化をプレゼン！原稿と写真つきスライドを作って発表練習しよう。
                       </p>
                     </div>
-                    <button
-                      onClick={() => { setInputs(JSON.parse(JSON.stringify(INITIAL_INPUTS))); goToStep('INPUT'); }}
-                      className="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
-                    >
-                      ▶ 日本文化プレゼンを作る！
-                    </button>
+                    {canPlayL5 ? (
+                      <button
+                        onClick={() => { setInputs(JSON.parse(JSON.stringify(INITIAL_INPUTS))); goToStep('INPUT'); }}
+                        className="w-full bg-rose-600 hover:bg-rose-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                      >
+                        ▶ 日本文化プレゼンを作る！
+                      </button>
+                    ) : (
+                      <button
+                        disabled
+                        className="w-full bg-slate-300 text-slate-600 font-extrabold py-3 px-2 rounded-xl text-xs cursor-not-allowed"
+                      >
+                        {!l4Done ? '🔒 先に Lesson 4 をクリアしよう' : '✅ クリア済み（Lesson 6クリアで再解放）'}
+                      </button>
+                    )}
                   </div>
 
                   {/* Lesson 6 */}
-                  <div className="bg-gradient-to-b from-teal-50 to-white rounded-2xl p-5 border-2 border-teal-200 shadow-sm flex flex-col justify-between text-left">
+                  <div className={`rounded-2xl p-5 border-2 shadow-sm flex flex-col justify-between text-left transition ${canPlayL6 ? 'bg-gradient-to-b from-teal-50 to-white border-teal-300 ring-2 ring-teal-200' : 'bg-slate-100/80 border-slate-200 opacity-75'}`}>
                     <div>
                       <div className="flex items-center justify-between mb-2">
-                        <span className="bg-teal-600 text-white text-xs font-black px-3 py-1 rounded-full">LESSON 6</span>
+                        <span className={`${canPlayL6 ? 'bg-teal-600' : 'bg-slate-400'} text-white text-xs font-black px-3 py-1 rounded-full`}>LESSON 6</span>
                         {clearStats.l6 > 0 && <span className="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">✅ {clearStats.l6}回クリア</span>}
                       </div>
                       <h3 className="text-lg font-extrabold text-slate-800 mb-1">🛍️ Shopping!</h3>
@@ -1587,19 +1630,35 @@
                         セブのおみやげ屋さんでお買い物！商品があるか尋ねて、値段を聞いて買ってみよう。
                       </p>
                     </div>
-                    <button
-                      onClick={() => { setL6Turn(0); setL6Cleared(false); goToStep('LESSON6'); }}
-                      className="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
-                    >
-                      ▶ お買い物を練習！
-                    </button>
+                    {canPlayL6 ? (
+                      <button
+                        onClick={() => { setL6Turn(0); setL6Cleared(false); goToStep('LESSON6'); }}
+                        className="w-full bg-teal-600 hover:bg-teal-700 text-white font-extrabold py-3 rounded-xl shadow transition transform hover:scale-[1.02]"
+                      >
+                        ▶ お買い物を練習！
+                      </button>
+                    ) : (
+                      <button
+                        disabled
+                        className="w-full bg-slate-300 text-slate-600 font-extrabold py-3 px-2 rounded-xl text-xs cursor-not-allowed"
+                      >
+                        {!l4Done ? '🔒 先に Lesson 4・5 をクリアしよう' : '🔒 先に Lesson 5 をクリアしよう'}
+                      </button>
+                    )}
                   </div>
                 </div>
 
                 {/* Lesson 5 で作ったプレゼンスライド一覧 */}
                 {savedWorks.length > 0 && (
                   <div className="mb-8 text-left bg-rose-50/70 p-4 rounded-2xl border-2 border-rose-200">
-                    <h3 className="font-extrabold text-rose-900 mb-3 text-sm">📁 つくった 日本文化プレゼンスライド（Lesson 5）</h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+                      <h3 className="font-extrabold text-rose-900 text-sm">📁 つくった 日本文化プレゼンスライド（Lesson 5）</h3>
+                      {!canPlayL5 && (
+                        <span className="text-xs font-bold text-amber-800 bg-amber-100 px-2.5 py-0.5 rounded-full border border-amber-300">
+                          🔒 Lesson 6 をクリアすると再練習・修正ができます
+                        </span>
+                      )}
+                    </div>
                     <div className="space-y-2.5 max-h-52 overflow-y-auto pr-1 custom-scrollbar">
                       {savedWorks.map((work, idx) => (
                         <div key={idx} className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white p-3 rounded-xl shadow-sm border border-rose-100">
@@ -1609,14 +1668,16 @@
                           </div>
                           <div className="flex gap-2 shrink-0">
                             <button
-                              onClick={() => { setViewingWork(work); setFailCount(0); setLocalVoiceCleared(false); setPracticeIndex(0); setFeedbackMsg(""); goToStep('VIEW_SLIDESHOW'); }}
-                              className="text-xs bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold py-2 px-3 rounded-lg border border-rose-300"
+                              disabled={!canPlayL5}
+                              onClick={() => { if (!canPlayL5) return; setViewingWork(work); setFailCount(0); setLocalVoiceCleared(false); setPracticeIndex(0); setFeedbackMsg(""); goToStep('VIEW_SLIDESHOW'); }}
+                              className={`text-xs font-bold py-2 px-3 rounded-lg border ${canPlayL5 ? 'bg-rose-100 hover:bg-rose-200 text-rose-800 border-rose-300' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
                             >
                               ▶️ スライド練習
                             </button>
                             <button
-                              onClick={() => { setViewingWork(work); goToStep('IMAGE_INPUT'); }}
-                              className="text-xs bg-yellow-100 hover:bg-yellow-200 text-yellow-800 font-bold py-2 px-3 rounded-lg border border-yellow-300"
+                              disabled={!canPlayL5}
+                              onClick={() => { if (!canPlayL5) return; setViewingWork(work); goToStep('IMAGE_INPUT'); }}
+                              className={`text-xs font-bold py-2 px-3 rounded-lg border ${canPlayL5 ? 'bg-yellow-100 hover:bg-yellow-200 text-yellow-800 border-yellow-300' : 'bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed'}`}
                             >
                               ✏️ 修正
                             </button>
@@ -2109,12 +2170,21 @@
                     >
                       🌊 今すぐ海のコインゲームであそぶ！
                     </button>
-                    <button
-                      onClick={() => { setL4Turn(0); setL4Cleared(false); }}
-                      className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-4 px-6 rounded-2xl border-2 border-amber-300"
-                    >
-                      🔄 ちがうメニューでもういちど注文する
-                    </button>
+                    {hasAllLessonsCleared ? (
+                      <button
+                        onClick={() => { setL4Turn(0); setL4Cleared(false); }}
+                        className="bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold py-4 px-6 rounded-2xl border-2 border-amber-300"
+                      >
+                        🔄 ちがうメニューでもういちど注文する
+                      </button>
+                    ) : (
+                      <button
+                        onClick={() => { setStep('HOME'); setStepHistory(['HOME']); }}
+                        className="bg-rose-100 hover:bg-rose-200 text-rose-900 font-bold py-4 px-6 rounded-2xl border-2 border-rose-300"
+                      >
+                        🏠 ホームへもどる（次は Lesson 5 へ！）
+                      </button>
+                    )}
                   </div>
                 </div>
               )}
@@ -2694,12 +2764,14 @@
                 <button onClick={toggleFullscreen} className="absolute top-4 right-20 bg-gray-800/80 text-white w-11 h-11 rounded-full flex items-center justify-center text-lg shadow-lg z-20 hover:bg-gray-700 border border-gray-600" title="全画面表示">⛶</button>
                 <button onClick={() => speak(viewingWork.sentence)} className="absolute top-4 right-4 bg-rose-500 text-white w-11 h-11 rounded-full flex items-center justify-center text-xl shadow-lg z-20 hover:bg-rose-600 border-2 border-white" title="全文読み上げ">🔊</button>
                 
-                <button onClick={() => {
-                  if (document.fullscreenElement) document.exitFullscreen(); 
-                  goToStep('IMAGE_INPUT');
-                }} className="absolute top-16 right-4 bg-yellow-500 text-white px-4 py-1.5 rounded-full text-sm font-bold z-20 shadow-lg hover:bg-yellow-600 border border-white">
-                  ✏️ 修正する
-                </button>
+                {(!localVoiceCleared || hasAllLessonsCleared) && (
+                  <button onClick={() => {
+                    if (document.fullscreenElement) document.exitFullscreen(); 
+                    goToStep('IMAGE_INPUT');
+                  }} className="absolute top-16 right-4 bg-yellow-500 text-white px-4 py-1.5 rounded-full text-sm font-bold z-20 shadow-lg hover:bg-yellow-600 border border-white">
+                    ✏️ 修正する
+                  </button>
+                )}
 
                 {/* ビジュアル表示エリア */}
                 <div className="flex-1 min-h-0 w-full flex items-center justify-center bg-slate-900/60 relative p-4">
